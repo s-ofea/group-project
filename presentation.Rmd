@@ -116,6 +116,7 @@ mortality_female_fit
 ```
 ---
 ```{r}
+#Augmenting the data 
 mortality_female_aug <- augment(mortality_female_fit$fit) %>%
                                 mutate(Sex = "Female")
 
@@ -128,7 +129,36 @@ mortality_year_fit_aug <- bind_rows(
 ) %>%
   mutate(residual = ifelse(.resid >0, TRUE, FALSE))
 ```
+--
+```{r}
+#Seeing the r.squared statistic 
+glance(mortality_female_fit) %>% pull(r.squared)
+glance(mortality_male_fit) %>% pull(r.squared)
+```
 
+---
+#Linear Model Equations 
+###Female 
+$$\widehat{\text{CrudeRate}}_F = 53957.40 - 26.4\times \text{Year}$$
+
+###Male 
+$$\widehat{\text{CrudeRate}}_M = 40784.22 - 19.6\times \text{Year}$$
+---
+
+#Observations
+.pull-left[
+### General
+- Overall, a downward trend in CHD mortality rates among people aged 75+ years old in Scotland, due to the negative sloping graphs
+- CHD decreased by 26.4 deaths per 100,000 people annually
+]
+
+.pull-right[
+### Male
+- decrease of 19.6 per 100,000 people annually 
+- 76.5% of variation in mortality rates is explained by YEAR
+### Female
+- 85.2% of variation in mortality rates is explained by YEAR
+]
 ---
 # Plots
 <div class="center-plot">
@@ -149,22 +179,6 @@ ggplot(data = mortality_year_fit_aug) +
   theme_minimal() +
   scale_colour_manual(values = c("hotpink", "forestgreen")) 
 ```
-
----
-#Observations
-.pull-left[
-### General
-- Overall, a downward trend in CHD mortality rates among people aged 75+ years old in Scotland, due to the negative sloping graphs
-- CHD decreased by 26.4 deaths per 100,000 people annually
-]
-
-.pull-right[
-### Male
-- decrease of 19.6 per 100,000 people annually 
-- 76.5% of variation in mortality rates is explained by YEAR
-### Female
-- 85.2% of variation in mortality rates is explained by YEAR
-]
 
 ---
 class: centre
@@ -188,10 +202,11 @@ ggplot(mortality_year_fit_aug, aes(x = .fitted, y = .resid, colour = Sex)) +
 .pull-right[
 ###Observations
 Female Residual Plot 
-
+- general curved pattern (similar to a sin graph) 
+- the range of residuals range from -37 to +55
 
 Male Residual Plot
-- 
+- No clear specific pattern to the residuals, but a general downward sloping line with an outlier at around 1225 predicted mortality rate 
 ]
 ---
 #General Limitations of the Model 
@@ -214,6 +229,10 @@ Unstandardized rates
 - there is no information on the distribution of the ages withing the age bracket 
 - i.e. 1 75 year old and 100 90 year olds (very skewed)
 ]
+---
+#General Improvements 
+- obtain data from a wider range of years (more than 20 years) to increase the spread of data to study 
+
 ---
 class: inverse, center, middle
 

@@ -177,6 +177,7 @@ mortality_female_fit
 ---
 
 ``` r
+#Augmenting the data 
 mortality_female_aug &lt;- augment(mortality_female_fit$fit) %&gt;%
                                 mutate(Sex = "Female")
 
@@ -189,13 +190,34 @@ mortality_year_fit_aug &lt;- bind_rows(
 ) %&gt;%
   mutate(residual = ifelse(.resid &gt;0, TRUE, FALSE))
 ```
+--
+
+``` r
+#Seeing the r.squared statistic 
+glance(mortality_female_fit) %&gt;% pull(r.squared)
+```
+
+```
+## [1] 0.8520273
+```
+
+``` r
+glance(mortality_male_fit) %&gt;% pull(r.squared)
+```
+
+```
+## [1] 0.7654126
+```
 
 ---
-# Plots
-&lt;div class="center-plot"&gt;
-&lt;img src="presentation_files/figure-html/plot-iris-1.png" alt="" width="75%" style="display: block; margin: auto;" /&gt;
+#Linear Model Equations 
+###Female 
+`$$\widehat{\text{CrudeRate}}_F = 53957.40 - 26.4\times \text{Year}$$`
 
+###Male 
+`$$\widehat{\text{CrudeRate}}_M = 40784.22 - 19.6\times \text{Year}$$`
 ---
+
 #Observations
 .pull-left[
 ### General
@@ -210,21 +232,26 @@ mortality_year_fit_aug &lt;- bind_rows(
 ### Female
 - 85.2% of variation in mortality rates is explained by YEAR
 ]
+---
+# Plots
+&lt;div class="center-plot"&gt;
+&lt;img src="presentation_files/figure-html/plot-iris-1.png" alt="" width="75%" style="display: block; margin: auto;" /&gt;
 
 ---
 class: centre
 #Creating a residual plot 
 .pull-left[
-&lt;img src="presentation_files/figure-html/unnamed-chunk-8-1.png" alt="" width="100%" /&gt;
+&lt;img src="presentation_files/figure-html/unnamed-chunk-9-1.png" alt="" width="100%" /&gt;
 ] 
 
 .pull-right[
 ###Observations
 Female Residual Plot 
-
+- general curved pattern (similar to a sin graph) 
+- the range of residuals range from -37 to +55
 
 Male Residual Plot
-- 
+- No clear specific pattern to the residuals, but a general downward sloping line with an outlier at around 1225 predicted mortality rate 
 ]
 ---
 #General Limitations of the Model 
@@ -247,6 +274,10 @@ Unstandardized rates
 - there is no information on the distribution of the ages withing the age bracket 
 - i.e. 1 75 year old and 100 90 year olds (very skewed)
 ]
+---
+#General Improvements 
+- obtain data from a wider range of years (more than 20 years) to increase the spread of data to study 
+
 ---
 class: inverse, center, middle
 
@@ -283,7 +314,7 @@ hd_total2015 &lt;- hd_mortalitybyca %&gt;%
 - goes here
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/unnamed-chunk-13-1.png" alt="" width="100%" /&gt;
+&lt;img src="presentation_files/figure-html/unnamed-chunk-14-1.png" alt="" width="100%" /&gt;
 ]
 
 ---
