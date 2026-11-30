@@ -135,4 +135,22 @@ spread_hd %>% mutate(across(-Year, ~ round(.x, 1)))
 
 view(spread_hd)
 ```
+```{r}
+bridge_hd <- hd_mortalitybyca %>%
+  filter(Diagnosis == "Coronary Heart Disease", Sex == "All",
+         Ca != "S92000003", Year %in% c(2015, 2023),
+         AgeGroup %in% c("All Ages", "75plus years")) %>%
+  
+  select(Ca, Year, AgeGroup, CrudeRate) %>%
+  
+  pivot_wider(names_from = c(AgeGroup, Year), values_from = CrudeRate) %>%
+  mutate(change_all = `All Ages_2023` - `All Ages_2015`,
+         change_75  = `75plus years_2023` - `75plus years_2015`)
+
+ggplot(bridge_hd, aes(change_75, change_all)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Change in rate, aged 75+", y = "Change in rate, all ages") +
+  theme_minimal()
+```
 
