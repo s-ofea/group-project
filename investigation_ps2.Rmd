@@ -70,9 +70,11 @@ chd_fit_2 <- linear_reg() %>%
   )
 
 #Viewing model equations
-tidy(chd_fit_1)
+tidy(chd_fit_1) %>%
+  select(term, estimate)
 
-tidy(chd_fit_2)
+tidy(chd_fit_2) %>%
+  select(term, estimate)
 
 #Viewing model fit stats
 glance(chd_fit_1)
