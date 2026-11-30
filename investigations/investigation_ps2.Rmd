@@ -1,0 +1,195 @@
+---
+title: "investigation_ps2"
+author: "by Team-Name: Tanvee, Tyra, Asini, Sofea"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+**Note:** You can use this file as you 'working document' where you can try out various investigation ideas and keep notes about your findings. How you use and structure this file is up to you. It is recommended that you keep notes about what you are investigating and what you find as this will make the process of creating your presentation and report easier. Please note that you *do not* need to submit this file as part of your group project.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r load-lib, message = FALSE}
+library(tidyverse)
+# Add any other libraries here
+library(dplyr)
+library(tidymodels)
+
+
+```
+
+```{r load-data1}
+# load your data 
+getwd()
+
+hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
+```
+
+```{r load-data2}
+
+
+```
+
+```{r potential redo of problem statement 1}
+
+#Wrangling and tidying: 
+chd_ca <- hd_mortalitybyca %>%
+  filter(
+  Year != "2024p", 
+  Ca != "S92000003",
+  Diagnosis == "Coronary Heart Disease",
+  AgeGroup == "All Ages",
+  Sex != "All") %>%
+    mutate(
+      Year = as.numeric(Year),
+      Ca = as.factor(Ca),
+      Sex = as.factor(Sex))
+
+# Dividing into training and testing 
+chd_train <- chd_ca %>%
+  filter(Year <= 2021)
+
+chd_test <- chd_ca %>%
+  filter(Year >= 2022)
+
+#Fitting training data into linear regression
+chd_fit_1 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(
+    CrudeRate ~ Year + Sex,
+    data = chd_train
+  )
+
+chd_fit_2 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(
+    CrudeRate ~ Year + Sex + Ca,
+    data = chd_train
+  )
+
+#Viewing model equations
+tidy(chd_fit_1) %>%
+  select(term, estimate)
+
+tidy(chd_fit_2) %>%
+  select(term, estimate)
+
+#Viewing model fit stats
+glance(chd_fit_1)
+
+glance(chd_fit_2)
+
+
+#Fitting the test data to the models
+chd_aug_1 <- augment(
+  chd_fit_1,
+  new_data = chd_test
+)
+
+chd_aug_2 <- augment(
+  chd_fit_2,
+  new_data = chd_test
+)
+
+#Calculating the residuals
+chd_residuals <- bind_rows(
+  chd_aug_1 %>%
+    mutate(Model = "Model 1: Without council area"),
+  chd_aug_2 %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  mutate(.resid = CrudeRate - .pred)
+
+#Viewing the model fit stats and choosing only adj r squared
+glance(chd_fit_1) %>%
+  select(adj.r.squared)
+
+glance(chd_fit_2) %>%
+  select(adj.r.squared)
+
+#Combining into one tibble
+chd_fit_stats <- bind_rows(
+  glance(chd_fit_1) %>%
+    mutate(Model = "Model 1: Without council area"),
+  glance(chd_fit_2) %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  select(Model, adj.r.squared)
+
+chd_fit_stats
+
+#Viewing the metrics
+chd_metrics <- chd_residuals %>%
+  group_by(Model) %>%
+  metrics(truth = CrudeRate, estimate = .pred)
+
+#Combining the adj r squared and metrics into one tibble
+chd_comparison <- bind_rows(
+  chd_fit_stats %>%
+    mutate(
+      .metric = "Adjusted R²",
+      .estimate = adj.r.squared,
+      Data = "Training"
+    ) %>%
+    select(Model, .metric, .estimate, Data),
+chd_metrics %>%
+    filter(.metric %in% c("rmse", "mae")) %>%
+    mutate(Data = "Testing") %>%
+    select(Model, .metric, .estimate, Data)
+) %>%
+  pivot_wider(
+    names_from = Model,
+    values_from = .estimate
+  )
+
+chd_comparison
+
+#Creating the residual plot
+ggplot(
+  chd_residuals,
+  aes(x = .pred, y = .resid, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "purple"
+  ) +
+  facet_wrap(~Model) +
+  labs(
+    title = "Residuals vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Predicted mortality rate",
+    y = "Residuals"
+  ) +
+  scale_colour_manual(values = c("hotpink", "forestgreen")) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+#Creating
+ggplot(
+  chd_residuals,
+  aes(x = CrudeRate, y = .pred, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "purple"
+  ) +
+  facet_wrap(~Model) +
+  scale_colour_manual(values = c("hotpink", "forestgreen"))+
+  coord_equal() +
+  labs(
+    title = "Actual vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Actual mortality rate",
+    y = "Predicted mortality rate"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+```
