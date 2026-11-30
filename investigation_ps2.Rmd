@@ -18,6 +18,7 @@ knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 # Add any other libraries here
 library(dplyr)
+library(tidymodels)
 
 
 ```
@@ -66,5 +67,138 @@ chd_mortality_scotland %>%
 chd_mortality_scotland %>%
   group_by(AgeGroup, Sex) %>%
   summarise(mean_CrudeRate = mean(CrudeRate), .groups = "drop")
+
+```
+```{r potential redo of problem statement 1}
+
+#Wrangling and tidiying: 
+chd_ca <- hd_mortalitybyca %>%
+  filter(
+  Year != "2024p", 
+  Ca != "S92000003",
+  Diagnosis == "Coronary Heart Disease",
+  AgeGroup == "All Ages",
+  Sex != "All") %>%
+    mutate(
+      Year = as.numeric(Year),
+      Ca = as.factor(Ca),
+      Sex = as.factor(Sex))
+
+# Dividing into training and testing 
+chd_train <- chd_ca %>%
+  filter(Year <= 2021)
+
+chd_test <- chd_ca %>%
+  filter(Year >= 2022)
+
+#Fitting training data into linear regression
+chd_fit_1 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(
+    CrudeRate ~ Year + Sex,
+    data = chd_train
+  )
+
+chd_fit_2 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(
+    CrudeRate ~ Year + Sex + Ca,
+    data = chd_train
+  )
+
+#Viewing model equations
+tidy(chd_fit_1)
+
+tidy(chd_fit_2)
+
+#Viewing model fit stats
+glance(chd_fit_1)
+
+glance(chd_fit_2)
+
+
+#Fitting the test data to the models
+chd_aug_1 <- augment(
+  chd_fit_1,
+  new_data = chd_test
+)
+
+chd_aug_2 <- augment(
+  chd_fit_2,
+  new_data = chd_test
+)
+
+#Creating a residual 
+chd_residuals <- bind_rows(
+  chd_aug_1 %>%
+    mutate(Model = "Model 1: Without council area"),
+  chd_aug_2 %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  mutate(.resid = CrudeRate - .pred)
+
+
+chd_metrics <- chd_residuals %>%
+  group_by(Model) %>%
+  metrics(truth = CrudeRate, estimate = .pred)
+
+print(chd_metrics)
+
+
+ggplot(
+  chd_residuals,
+  aes(x = .pred, y = .resid, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "grey50"
+  ) +
+  facet_wrap(~Model) +
+  labs(
+    title = "Residuals vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Predicted mortality rate",
+    y = "Residuals"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+ggplot(
+  chd_residuals,
+  aes(x = CrudeRate, y = .pred, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "grey50"
+  ) +
+  facet_wrap(~Model) +
+  coord_equal() +
+  labs(
+    title = "Actual vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Actual mortality rate",
+    y = "Predicted mortality rate"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+
+augment(chd_fit_1, new_data = chd_train) %>%
+  ggplot(aes(x = Year, colour = Sex)) +
+  geom_point(aes(y = CrudeRate), alpha = 0.3) +
+  geom_line(aes(y = .pred), linewidth = 1) +
+  theme_minimal()
+
+
+ggplot(chd_train, aes(x = Year, y = CrudeRate,
+                      colour = Sex)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  theme_minimal()
 
 ```
