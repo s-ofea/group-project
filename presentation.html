@@ -4,8 +4,9 @@
     <title>Scottish Heart Diseases</title>
     <meta charset="utf-8" />
     <meta name="author" content="Group 45: Asini, Tyra, Tanvee, Sofea" />
-    <meta name="date" content="2026-11-27" />
+    <meta name="date" content="2026-11-30" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
+    <link href="libs/remark-css-0.0.1/default.css" rel="stylesheet" />
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
   </head>
   <body>
@@ -22,7 +23,7 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-11-27
+### 2026-11-30
 ]
 
 ---
@@ -45,262 +46,180 @@ class: center, middle
 ---
 class: inverse, center, middle
 
-# Problem Statement 1: 
-What is the trend in mortality rates of each gender due to coronary heart disease for those over 75 years old from 2015-2023?
+# Our Problem Statement
+&lt;p style="font-size: 24px;"&gt;
+&lt;em&gt;How can we predict coronary heart disease mortality rates in Scotland, and how have geographical disparities in mortality rates changed between 2015 and 2023?
+&lt;/p&gt;
+
 ---
-#Reasons for investigating this problem
-- to see the development in Scottish mortality rates caused by coronary heart disease throughout the years
-- to investigate which gender and age group are more susceptible to death due to coronary heart disease
-- to investigate any changes in mortality rates, and whether there is a change from external factors (eg. improvements in healthcare services, changes in lifestyles)
+#Reasons for choosing the problem statement
 
 
 ---
+class: inverse
 #Tidying Data
---
 
 ``` r
-#Selecting necessary columns from the dataset
-hd_mortality &lt;- hd_mortalitybyca [, c("Year", "AgeGroup", "Sex", "Diagnosis", "NumberOfDeaths", "CrudeRate", "Ca")]
-```
---
-
-``` r
-#Filtering and tidying the specific data
-hd_mortality_year &lt;- hd_mortality %&gt;% 
+#Filtering and tidying the specific data needed
+chd_ca &lt;- hd_mortalitybyca %&gt;%
   filter(
   Year != "2024p", 
-  Ca == "S92000003",
+  Ca != "S92000003",
   Diagnosis == "Coronary Heart Disease",
-  AgeGroup %in% c("75plus years"),
+  AgeGroup == "All Ages",
   Sex != "All") %&gt;%
-    mutate(Year = as.numeric(Year)) %&gt;%
-  arrange(Sex)
+    mutate(
+      Year = as.numeric(Year),
+      Ca = as.factor(Ca),
+      Sex = as.factor(Sex))
 ```
 
 ---
+#Codes
+.pull-left[
+_Splitting data into training and testing data_
 
 ``` r
-#Showing the results
-hd_mortality_year
-```
+#Splitting the data 
+chd_train &lt;- chd_ca %&gt;%
+  filter(Year &lt;= 2021)
 
+chd_test &lt;- chd_ca %&gt;%
+  filter(Year &gt;= 2022)
 ```
-##    Year     AgeGroup    Sex              Diagnosis NumberOfDeaths CrudeRate
-## 1  2015 75plus years Female Coronary Heart Disease           2310  886.1745
-## 2  2016 75plus years Female Coronary Heart Disease           2066  788.0533
-## 3  2017 75plus years Female Coronary Heart Disease           2004  758.3871
-## 4  2018 75plus years Female Coronary Heart Disease           1971  738.5203
-## 5  2019 75plus years Female Coronary Heart Disease           1870  688.3376
-## 6  2020 75plus years Female Coronary Heart Disease           1847  677.2042
-## 7  2021 75plus years Female Coronary Heart Disease           1936  700.8982
-## 8  2022 75plus years Female Coronary Heart Disease           1926  672.7726
-## 9  2023 75plus years Female Coronary Heart Disease           1823  621.2281
-## 10 2015 75plus years   Male Coronary Heart Disease           2266 1284.4130
-## 11 2016 75plus years   Male Coronary Heart Disease           2079 1160.5772
-## 12 2017 75plus years   Male Coronary Heart Disease           2143 1171.8579
-## 13 2018 75plus years   Male Coronary Heart Disease           2153 1151.9591
-## 14 2019 75plus years   Male Coronary Heart Disease           2171 1124.4743
-## 15 2020 75plus years   Male Coronary Heart Disease           2203 1124.3066
-## 16 2021 75plus years   Male Coronary Heart Disease           2248 1118.8867
-## 17 2022 75plus years   Male Coronary Heart Disease           2349 1109.9508
-## 18 2023 75plus years   Male Coronary Heart Disease           2327 1061.2874
-##           Ca
-## 1  S92000003
-## 2  S92000003
-## 3  S92000003
-## 4  S92000003
-## 5  S92000003
-## 6  S92000003
-## 7  S92000003
-## 8  S92000003
-## 9  S92000003
-## 10 S92000003
-## 11 S92000003
-## 12 S92000003
-## 13 S92000003
-## 14 S92000003
-## 15 S92000003
-## 16 S92000003
-## 17 S92000003
-## 18 S92000003
-```
----
-
-# Code
+]
+--
+.pull-right[
+_Creating models with and without council areas as explanatory variables_
 
 ``` r
-#Creating a linear regression
-mortality_female_fit &lt;- linear_reg() %&gt;%
+#Fitting the data into a linear regression
+chd_fit_1 &lt;- linear_reg() %&gt;%
   set_engine("lm") %&gt;%
-  fit(CrudeRate ~ Year, 
-      data = hd_mortality_year %&gt;% filter(Sex == "Female")) 
+  fit(
+    CrudeRate ~ Year + Sex,
+    data = chd_train)
 
-mortality_male_fit &lt;- linear_reg() %&gt;%
+chd_fit_2 &lt;- linear_reg() %&gt;%
   set_engine("lm") %&gt;%
-  fit(CrudeRate ~ Year, 
-      data = hd_mortality_year %&gt;% filter(Sex == "Male")) 
+  fit(
+    CrudeRate ~ Year + Sex + Ca,
+    data = chd_train)
 ```
+]
 ---
+class: inverse
+#Model Fit Equations and Statistics
 
 ``` r
-mortality_male_fit
+#Viewing data without Council Areas
+tidy(chd_fit_1)%&gt;%
+  select(term, estimate)
 ```
 
 ```
-## parsnip model object
-## 
-## 
-## Call:
-## stats::lm(formula = CrudeRate ~ Year, data = data)
-## 
-## Coefficients:
-## (Intercept)         Year  
-##    40784.22       -19.63
+## # A tibble: 3 × 2
+##   term        estimate
+##   &lt;chr&gt;          &lt;dbl&gt;
+## 1 (Intercept) 1478.   
+## 2 Year          -0.682
+## 3 SexMale       63.0
 ```
 --
 
 ``` r
-mortality_female_fit
+#Viewing data with Council Areas
+tidy(chd_fit_2)%&gt;%
+  select(term, estimate)
 ```
 
 ```
-## parsnip model object
-## 
-## 
-## Call:
-## stats::lm(formula = CrudeRate ~ Year, data = data)
-## 
-## Coefficients:
-## (Intercept)         Year  
-##    53957.40       -26.37
+## # A tibble: 34 × 2
+##    term        estimate
+##    &lt;chr&gt;          &lt;dbl&gt;
+##  1 (Intercept) 1492.   
+##  2 Year          -0.682
+##  3 SexMale       63.0  
+##  4 CaS12000006   20.4  
+##  5 CaS12000008   15.0  
+##  6 CaS12000010  -29.3  
+##  7 CaS12000011  -41.5  
+##  8 CaS12000013   35.6  
+##  9 CaS12000014  -12.5  
+## 10 CaS12000017   -9.86 
+## # ℹ 24 more rows
 ```
 ---
-
-``` r
-#Augmenting the data 
-mortality_female_aug &lt;- augment(mortality_female_fit$fit) %&gt;%
-                                mutate(Sex = "Female")
-
-mortality_male_aug &lt;- augment(mortality_male_fit$fit) %&gt;%
-                                mutate(Sex = "Male")
-
-mortality_year_fit_aug &lt;- bind_rows(
-  mortality_female_aug,
-  mortality_male_aug
-) %&gt;%
-  mutate(residual = ifelse(.resid &gt;0, TRUE, FALSE))
-```
---
-
-``` r
-#Seeing the r.squared statistic 
-glance(mortality_female_fit) %&gt;% pull(r.squared)
-```
-
-```
-## [1] 0.8520273
-```
-
-``` r
-glance(mortality_male_fit) %&gt;% pull(r.squared)
-```
-
-```
-## [1] 0.7654126
-```
-
----
+class:centre
 #Linear Model Equations 
-###Female 
-`$$\widehat{\text{CrudeRate}}_F = 53957.40 - 26.4\times \text{Year}$$`
-
-###Male 
-`$$\widehat{\text{CrudeRate}}_M = 40784.22 - 19.6\times \text{Year}$$`
+_Year and Sex as explanatory variables_
+`$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`
+_Year, Sex and Council Area as explanatory variables_
+$$
+`\begin{aligned}
+\widehat{\text{CrudeRate}} =\ &amp;1491.7098598 - 0.6815885\times\text{Year} + 62.9857119\times\text{Male} \\
+&amp;+ 20.4267302\times\text{CaS12000006}+ 14.9558896\times\text{CaS12000008} \\
+&amp;+ \cdots \\
+&amp;- 24.8701480\times\text{CaS12000050}
+\end{aligned}`
+$$
 ---
+#Augmenting Data and Calculating Residuals 
 
-#Observations
-.pull-left[
-### General
-- Overall, a downward trend in CHD mortality rates among people aged 75+ years old in Scotland, due to the negative sloping graphs
-- CHD decreased by 26.4 deaths per 100,000 people annually
-]
+``` r
+#Augmenting data
+chd_aug_1 &lt;- augment(
+  chd_fit_1,
+  new_data = chd_test)
 
-.pull-right[
-### Male
-- decrease of 19.6 per 100,000 people annually 
-- 76.5% of variation in mortality rates is explained by YEAR
-### Female
-- 85.2% of variation in mortality rates is explained by YEAR
-]
+chd_aug_2 &lt;- augment(
+  chd_fit_2,
+  new_data = chd_test)
+```
+
+
+``` r
+#Calculating the residuals
+chd_residuals &lt;- bind_rows(
+  chd_aug_1 %&gt;%
+    mutate(Model = "Model 1: Without council area"),
+  chd_aug_2 %&gt;%
+    mutate(Model = "Model 2: With council area")
+) %&gt;%
+  mutate(.resid = CrudeRate - .pred)
+```
+
 ---
-# Plots
+class: inverse, centre
+
+##Actual vs. Predicted Plot
 &lt;div class="center-plot"&gt;
-&lt;img src="presentation_files/figure-html/plot-iris-1.png" alt="" width="75%" style="display: block; margin: auto;" /&gt;
-
+&lt;img src="presentation_files/figure-html/actual-resid-plot-1.png" alt="" width="80%" /&gt;
 ---
-class: centre
-#Creating a residual plot 
-.pull-left[
-&lt;img src="presentation_files/figure-html/unnamed-chunk-9-1.png" alt="" width="100%" /&gt;
-] 
+class: inverse, centre
 
-.pull-right[
-###Observations
-Female Residual Plot 
-- general curved pattern (similar to a sin graph) 
-- the range of residuals range from -37 to +55
-
-Male Residual Plot
-- No clear specific pattern to the residuals, but a general downward sloping line with an outlier at around 1225 predicted mortality rate 
-]
+##Residual vs. Actual Residual Plot
+&lt;div class="center-plot"&gt;
+&lt;img src="presentation_files/figure-html/resid-plot-1.png" alt="" width="80%" /&gt;
+&lt;/div&gt;
 ---
-#General Limitations of the Model 
-.pull-left[
-Small Sample Size 
-- 9 observed annual points
-- not likely to establish an evaluation
 
-Accuracy due to limited time period 
-- high risk of extrapolation 
-- models are good to highlight historical trends, but has uncertainty due to a low sample size 
-]
-
-
-.pull-right[
-Relationship between the years 
-- relationship between the years before is unknown (i.e. whether the year's result is due to previous years')
-
-Unstandardized rates
-- there is no information on the distribution of the ages withing the age bracket 
-- i.e. 1 75 year old and 100 90 year olds (very skewed)
-]
----
-#General Improvements 
-- obtain data from a wider range of years (more than 20 years) to increase the spread of data to study 
-
----
-class: inverse, center, middle
-
-# Problem Statement 2: 
-Identifying which Scottish council areas have the highest and lowest heart disease mortality,  if the gap has widened or narrowed, and why? 
----
-#Tidying Data
---
 
 ``` r
-#Filtering data for 2015
-hd_total2015 &lt;- hd_mortalitybyca %&gt;% 
-  filter(Year == 2015, 
-         AgeGroup == "All Ages", 
-         Sex == "All",
-         Diagnosis == "Coronary Heart Disease") 
-```
---
-
-``` r
-#
+#Viewing statistics
+chd_comparison
 ```
 
+```
+## # A tibble: 3 × 4
+##   .metric     Data     `Model 1: Without council area` Model 2: With council a…¹
+##   &lt;chr&gt;       &lt;chr&gt;                              &lt;dbl&gt;                     &lt;dbl&gt;
+## 1 Adjusted R² Training                           0.547                     0.779
+## 2 rmse        Testing                           31.9                      21.6  
+## 3 mae         Testing                           23.2                      16.3  
+## # ℹ abbreviated name: ¹​`Model 2: With council area`
+```
+---
 ---
 
 ---
@@ -314,7 +233,7 @@ hd_total2015 &lt;- hd_mortalitybyca %&gt;%
 - goes here
 ]
 .pull-right[
-&lt;img src="presentation_files/figure-html/unnamed-chunk-14-1.png" alt="" width="100%" /&gt;
+&lt;img src="presentation_files/figure-html/unnamed-chunk-3-1.png" alt="" width="100%" /&gt;
 ]
 
 ---

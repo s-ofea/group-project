@@ -45,15 +45,15 @@
   /* Colors */
   --text-color: #000;
   --header-color: #000;
-  --background-color: #FFF;
+  --background-color: #F2E6E6;
   --link-color: rgb(249, 38, 114);
   --code-highlight-color: rgba(255,255,0,0.5);
-  --inverse-text-color: #d6d6d6;
-  --inverse-background-color: #272822;
-  --inverse-header-color: #f3f3f3;
+  --inverse-text-color: #000;
+  --inverse-background-color: #E8EDE5;
+  --inverse-header-color: #000;
   --inverse-link-color: rgb(249, 38, 114);
   --title-slide-background-color: #272822;
-  --title-slide-text-color: #d6d6d6;
+  --title-slide-text-color: #000;
   --header-background-color: #000;
   --header-background-text-color: #FFF;
 }
@@ -280,4 +280,29 @@ table.dataTable.hover tbody tr:hover, table.dataTable.display tbody tr:hover {
 .pull-left img {
   max-height: 500px;
   width: auto;
+}
+
+.remark-slide-content {
+  background-color: #F2E6E6 !important;
+  background-image: none !important;
+}
+
+.remark-slide-content.inverse {
+  background-color: #A8B5A0 !important;
+  background-image: none !important;
+}
+.title-slide {
+  background-color: #F2E6E6 !important;
+  color: #000000 !important;
+}
+.title-slide h1,
+.title-slide h2,
+.title-slide h3 {
+  color: #000000 !important;
+}
+
+.remark-slide-content * {
+  text-shadow: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
 }

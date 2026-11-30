@@ -5,13 +5,14 @@ institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
   xaringan::moon_reader:
-    css: xaringan-themer.css
+    css: ["default", "xaringan-themer.css"]
     lib_dir: libs
     nature:
       ratio: "16:9"
       highlightStyle: github
       highlightLines: true
       countIncrementalSlides: false
+      
       
 ---
 
@@ -32,6 +33,7 @@ library(dplyr)
 library(knitr)
 library(kableExtra)
 library(xaringanthemer)
+library(readr)
 ```
 
 ```{r setup, include=FALSE}
@@ -41,10 +43,7 @@ knitr::opts_chunk$set(fig.retina = 3, dpi = 300, fig.width = 6, fig.asp = 0.618,
 
 ```{r load-data, include=FALSE}
 # Load your data here
-library(readr)
-
 hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
-
 ```
 
 
@@ -55,206 +54,215 @@ class: center, middle
 ---
 class: inverse, center, middle
 
-# Problem Statement 1: 
-What is the trend in mortality rates of each gender due to coronary heart disease for those over 75 years old from 2015-2023?
+# Our Problem Statement
+<p style="font-size: 24px;">
+<em>How can we predict coronary heart disease mortality rates in Scotland, and how have geographical disparities in mortality rates changed between 2015 and 2023?
+</p>
+
 ---
-#Reasons for investigating this problem
-- to see the development in Scottish mortality rates caused by coronary heart disease throughout the years
-- to investigate which gender and age group are more susceptible to death due to coronary heart disease
-- to investigate any changes in mortality rates, and whether there is a change from external factors (eg. improvements in healthcare services, changes in lifestyles)
+#Reasons for choosing the problem statement
 
 
 ---
+class: inverse
 #Tidying Data
---
-```{r}
-#Selecting necessary columns from the dataset
-hd_mortality <- hd_mortalitybyca [, c("Year", "AgeGroup", "Sex", "Diagnosis", "NumberOfDeaths", "CrudeRate", "Ca")]
-
-```
---
-```{r}
-#Filtering and tidying the specific data
-hd_mortality_year <- hd_mortality %>% 
+```{r tidy-data}
+#Filtering and tidying the specific data needed
+chd_ca <- hd_mortalitybyca %>%
   filter(
   Year != "2024p", 
-  Ca == "S92000003",
+  Ca != "S92000003",
   Diagnosis == "Coronary Heart Disease",
-  AgeGroup %in% c("75plus years"),
+  AgeGroup == "All Ages",
   Sex != "All") %>%
-    mutate(Year = as.numeric(Year)) %>%
-  arrange(Sex)
+    mutate(
+      Year = as.numeric(Year),
+      Ca = as.factor(Ca),
+      Sex = as.factor(Sex))
 ```
 
 ---
-```{r}
-#Showing the results
-hd_mortality_year
-```
----
+#Codes
+.pull-left[
+_Splitting data into training and testing data_
+```{r split-data}
+#Splitting the data 
+chd_train <- chd_ca %>%
+  filter(Year <= 2021)
 
-# Code
-```{r}
-#Creating a linear regression
-mortality_female_fit <- linear_reg() %>%
+chd_test <- chd_ca %>%
+  filter(Year >= 2022)
+```
+]
+--
+.pull-right[
+_Creating models with and without council areas as explanatory variables_
+```{r fit-data}
+#Fitting the data into a linear regression
+chd_fit_1 <- linear_reg() %>%
   set_engine("lm") %>%
-  fit(CrudeRate ~ Year, 
-      data = hd_mortality_year %>% filter(Sex == "Female")) 
+  fit(
+    CrudeRate ~ Year + Sex,
+    data = chd_train)
 
-mortality_male_fit <- linear_reg() %>%
+chd_fit_2 <- linear_reg() %>%
   set_engine("lm") %>%
-  fit(CrudeRate ~ Year, 
-      data = hd_mortality_year %>% filter(Sex == "Male")) 
+  fit(
+    CrudeRate ~ Year + Sex + Ca,
+    data = chd_train)
 ```
+]
 ---
-```{r}
-mortality_male_fit
+class: inverse
+#Model Fit Equations and Statistics
+```{r view-model-stats-1}
+#Viewing data without Council Areas
+tidy(chd_fit_1)%>%
+  select(term, estimate)
 ```
 --
-```{r}
-mortality_female_fit
+```{r view-model-stats-2}
+#Viewing data with Council Areas
+tidy(chd_fit_2)%>%
+  select(term, estimate)
 ```
 ---
-```{r}
-#Augmenting the data 
-mortality_female_aug <- augment(mortality_female_fit$fit) %>%
-                                mutate(Sex = "Female")
-
-mortality_male_aug <- augment(mortality_male_fit$fit) %>%
-                                mutate(Sex = "Male")
-
-mortality_year_fit_aug <- bind_rows(
-  mortality_female_aug,
-  mortality_male_aug
-) %>%
-  mutate(residual = ifelse(.resid >0, TRUE, FALSE))
-```
---
-```{r}
-#Seeing the r.squared statistic 
-glance(mortality_female_fit) %>% pull(r.squared)
-glance(mortality_male_fit) %>% pull(r.squared)
-```
-
----
+class:centre
 #Linear Model Equations 
-###Female 
-$$\widehat{\text{CrudeRate}}_F = 53957.40 - 26.4\times \text{Year}$$
-
-###Male 
-$$\widehat{\text{CrudeRate}}_M = 40784.22 - 19.6\times \text{Year}$$
+_Year and Sex as explanatory variables_
+$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$
+_Year, Sex and Council Area as explanatory variables_
+$$
+\begin{aligned}
+\widehat{\text{CrudeRate}} =\ &1491.7098598 - 0.6815885\times\text{Year} + 62.9857119\times\text{Male} \\
+&+ 20.4267302\times\text{CaS12000006}+ 14.9558896\times\text{CaS12000008} \\
+&+ \cdots \\
+&- 24.8701480\times\text{CaS12000050}
+\end{aligned}
+$$
 ---
+#Augmenting Data and Calculating Residuals 
+```{r aug-data}
+#Augmenting data
+chd_aug_1 <- augment(
+  chd_fit_1,
+  new_data = chd_test)
 
-#Observations
-.pull-left[
-### General
-- Overall, a downward trend in CHD mortality rates among people aged 75+ years old in Scotland, due to the negative sloping graphs
-- CHD decreased by 26.4 deaths per 100,000 people annually
-]
+chd_aug_2 <- augment(
+  chd_fit_2,
+  new_data = chd_test)
+```
 
-.pull-right[
-### Male
-- decrease of 19.6 per 100,000 people annually 
-- 76.5% of variation in mortality rates is explained by YEAR
-### Female
-- 85.2% of variation in mortality rates is explained by YEAR
-]
+```{r calc-resid}
+#Calculating the residuals
+chd_residuals <- bind_rows(
+  chd_aug_1 %>%
+    mutate(Model = "Model 1: Without council area"),
+  chd_aug_2 %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  mutate(.resid = CrudeRate - .pred)
+```
+```{r combined-tibble, echo=FALSE}
+#Combining into one tibble
+chd_fit_stats <- bind_rows(
+  glance(chd_fit_1) %>%
+    mutate(Model = "Model 1: Without council area"),
+  glance(chd_fit_2) %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  select(Model, adj.r.squared)
+
+
+#Viewing the metrics
+chd_metrics <- chd_residuals %>%
+  group_by(Model) %>%
+  metrics(truth = CrudeRate, estimate = .pred)
+```
 ---
-# Plots
+class: inverse, centre
+
+##Actual vs. Predicted Plot
 <div class="center-plot">
-```{r plot-iris, fig.align='center', out.width='75%', echo = FALSE}
-ggplot(data = mortality_year_fit_aug) + 
- geom_point(aes(x = Year, y = CrudeRate, color = residual)) +
-  geom_line(aes(x = Year, y = .fitted), linewidth = 0.75) +
-  geom_point(mapping = aes(x = Year,y = .fitted), color = "purple")+
-  geom_segment(mapping = aes(x = Year, y = CrudeRate,
-                             xend = Year, yend = .fitted), color = "purple", alpha = 0.2) +
-  labs(
-    title = "Coronary Heart Disease Mortality Rates in Scotland (2015-2023)",
-    subtitle = "For ages 75 years and above",
-    x = "Year (2015-2023)",
-    y = "Crude Rate (per 100,000 population)",
+```{r actual-resid-plot, echo=FALSE}
+ggplot(
+  chd_residuals,
+  aes(x = CrudeRate, y = .pred, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "purple"
   ) +
-  facet_wrap(~Sex, scales = "free_y", axes = "all") +
+  facet_wrap(~Model) +
+  scale_colour_manual(values = c("hotpink", "forestgreen"))+
+  coord_equal() +
+  labs(
+    title = "Actual vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Actual mortality rate",
+    y = "Predicted mortality rate"
+  ) +
   theme_minimal() +
-  scale_colour_manual(values = c("hotpink", "forestgreen")) 
+  theme(legend.position = "none")
 ```
-
 ---
-class: centre
-#Creating a residual plot 
-.pull-left[
-```{r, fig.width=8, fig.height=5, out.width="100%", echo=FALSE}
-ggplot(mortality_year_fit_aug, aes(x = .fitted, y = .resid, colour = Sex)) +
-  geom_point() +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "darkgray") +
-  labs(
-    x = "Predicted Mortality Rate",
-    y = "Residuals",
-    title = "Residuals vs Predicted (2015-2023)",
-    subtitle = " For ages 75 years and above"
+class: inverse, centre
+
+##Residual vs. Actual Residual Plot
+<div class="center-plot">
+```{r resid-plot, echo=FALSE}
+#Creating the residual plot
+ggplot(
+  chd_residuals,
+  aes(x = .pred, y = .resid, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "purple"
   ) +
-  facet_wrap(~Sex, scales = "free", axes = "all") +
-  theme_minimal()
+  facet_wrap(~Model) +
+  labs(
+    title = "Residuals vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Predicted mortality rate",
+    y = "Residuals"
+  ) +
+  scale_colour_manual(values = c("hotpink", "forestgreen")) +
+  theme_minimal() +
+  theme(legend.position = "none")
 ```
-] 
-
-.pull-right[
-###Observations
-Female Residual Plot 
-- general curved pattern (similar to a sin graph) 
-- the range of residuals range from -37 to +55
-
-Male Residual Plot
-- No clear specific pattern to the residuals, but a general downward sloping line with an outlier at around 1225 predicted mortality rate 
-]
+</div>
 ---
-#General Limitations of the Model 
-.pull-left[
-Small Sample Size 
-- 9 observed annual points
-- not likely to establish an evaluation
-
-Accuracy due to limited time period 
-- high risk of extrapolation 
-- models are good to highlight historical trends, but has uncertainty due to a low sample size 
-]
-
-
-.pull-right[
-Relationship between the years 
-- relationship between the years before is unknown (i.e. whether the year's result is due to previous years')
-
-Unstandardized rates
-- there is no information on the distribution of the ages withing the age bracket 
-- i.e. 1 75 year old and 100 90 year olds (very skewed)
-]
----
-#General Improvements 
-- obtain data from a wider range of years (more than 20 years) to increase the spread of data to study 
-
----
-class: inverse, center, middle
-
-# Problem Statement 2: 
-Identifying which Scottish council areas have the highest and lowest heart disease mortality,  if the gap has widened or narrowed, and why? 
----
-#Tidying Data
---
-```{r}
-#Filtering data for 2015
-hd_total2015 <- hd_mortalitybyca %>% 
-  filter(Year == 2015, 
-         AgeGroup == "All Ages", 
-         Sex == "All",
-         Diagnosis == "Coronary Heart Disease") 
-
+```{r rsq-tibble, echo=FALSE}
+#Creation of tibble
+chd_comparison <- bind_rows(
+  chd_fit_stats %>%
+    mutate(
+      .metric = "Adjusted R²",
+      .estimate = adj.r.squared,
+      Data = "Training"
+    ) %>%
+    select(Model, .metric, .estimate, Data),
+chd_metrics %>%
+    filter(.metric %in% c("rmse", "mae")) %>%
+    mutate(Data = "Testing") %>%
+    select(Model, .metric, .estimate, Data)
+) %>%
+  pivot_wider(
+    names_from = Model,
+    values_from = .estimate
+  )
 ```
---
-```{r}
-#
+```{r rmse-mae-tibble}
+#Viewing statistics
+chd_comparison
 ```
-
+---
 ---
 ```{r}
 
