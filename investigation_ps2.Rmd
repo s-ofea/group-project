@@ -71,7 +71,7 @@ chd_mortality_scotland %>%
 ```
 ```{r potential redo of problem statement 1}
 
-#Wrangling and tidiying: 
+#Wrangling and tidying: 
 chd_ca <- hd_mortalitybyca %>%
   filter(
   Year != "2024p", 
@@ -128,7 +128,7 @@ chd_aug_2 <- augment(
   new_data = chd_test
 )
 
-#Creating a residual 
+#Calculating the residuals
 chd_residuals <- bind_rows(
   chd_aug_1 %>%
     mutate(Model = "Model 1: Without council area"),
@@ -137,14 +137,51 @@ chd_residuals <- bind_rows(
 ) %>%
   mutate(.resid = CrudeRate - .pred)
 
+#Viewing the model fit stats and choosing only adj r squared
+glance(chd_fit_1) %>%
+  select(adj.r.squared)
 
+glance(chd_fit_2) %>%
+  select(adj.r.squared)
+
+#Combining into one tibble
+chd_fit_stats <- bind_rows(
+  glance(chd_fit_1) %>%
+    mutate(Model = "Model 1: Without council area"),
+  glance(chd_fit_2) %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  select(Model, adj.r.squared)
+
+chd_fit_stats
+
+#Viewing the metrics
 chd_metrics <- chd_residuals %>%
   group_by(Model) %>%
   metrics(truth = CrudeRate, estimate = .pred)
 
-print(chd_metrics)
+#Combining the adj r squared and metrics into one tibble
+chd_comparison <- bind_rows(
+  chd_fit_stats %>%
+    mutate(
+      .metric = "Adjusted R²",
+      .estimate = adj.r.squared,
+      Data = "Training"
+    ) %>%
+    select(Model, .metric, .estimate, Data),
+chd_metrics %>%
+    filter(.metric %in% c("rmse", "mae")) %>%
+    mutate(Data = "Testing") %>%
+    select(Model, .metric, .estimate, Data)
+) %>%
+  pivot_wider(
+    names_from = Model,
+    values_from = .estimate
+  )
 
+chd_comparison
 
+#Creating the residual plot
 ggplot(
   chd_residuals,
   aes(x = .pred, y = .resid, colour = Model)
@@ -153,7 +190,7 @@ ggplot(
   geom_hline(
     yintercept = 0,
     linetype = "dashed",
-    colour = "grey50"
+    colour = "purple"
   ) +
   facet_wrap(~Model) +
   labs(
@@ -162,9 +199,11 @@ ggplot(
     x = "Predicted mortality rate",
     y = "Residuals"
   ) +
+  scale_colour_manual(values = c("hotpink", "forestgreen")) +
   theme_minimal() +
   theme(legend.position = "none")
 
+#Creating
 ggplot(
   chd_residuals,
   aes(x = CrudeRate, y = .pred, colour = Model)
@@ -174,9 +213,10 @@ ggplot(
     intercept = 0,
     slope = 1,
     linetype = "dashed",
-    colour = "grey50"
+    colour = "purple"
   ) +
   facet_wrap(~Model) +
+  scale_colour_manual(values = c("hotpink", "forestgreen"))+
   coord_equal() +
   labs(
     title = "Actual vs predicted mortality rates",
@@ -186,19 +226,5 @@ ggplot(
   ) +
   theme_minimal() +
   theme(legend.position = "none")
-
-
-augment(chd_fit_1, new_data = chd_train) %>%
-  ggplot(aes(x = Year, colour = Sex)) +
-  geom_point(aes(y = CrudeRate), alpha = 0.3) +
-  geom_line(aes(y = .pred), linewidth = 1) +
-  theme_minimal()
-
-
-ggplot(chd_train, aes(x = Year, y = CrudeRate,
-                      colour = Sex)) +
-  geom_point(alpha = 0.3) +
-  geom_smooth(method = "lm", se = FALSE) +
-  theme_minimal()
 
 ```
