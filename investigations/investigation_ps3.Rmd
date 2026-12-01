@@ -28,7 +28,7 @@ library(tidymodels)
 # load your data 
 getwd()
 
-hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
+read.csv("data/hd_mortalitybyca.csv")
 
 ```
 
@@ -53,7 +53,7 @@ hd_councils <- hd_total2015 %>%
          status = if_else(CrudeRate > national_rate, "Above national", "Below national")) 
 
 council_area_rate <- hd_councils %>% 
-  select(national_rate, CrudeRate, difference, status, Ca, EASR) 
+  select(national_rate, CrudeRate, difference, status, Ca) 
 
 view(council_area_rate) 
 
@@ -62,23 +62,27 @@ view(council_area_rate)
 
 ```
 ```{r}
-ggplot(council_area_rate, aes(x = difference)) +
-  geom_histogram(
-    binwidth = 15,
-    fill = "skyblue",
-    colour = "black"
-  ) +
-  geom_vline(
-    xintercept = 0,
-    colour = "red",
-    linetype = "dashed",
-    linewidth = 1.5
-  ) +
-  labs (
-    title = "DIstribution of Differences",
-    x = "Difference from National Rate",
-    y = "Frequency"
-  ) +
+
+
+hd_diff <- hd_mortalitybyca %>%
+  mutate(Year = as.integer(str_remove(Year, "p"))) %>%
+  filter(Year %in% c(2015, 2019, 2023),
+         AgeGroup == "All Ages", Sex == "All",
+         Diagnosis == "Coronary Heart Disease") %>%
+  group_by(Year) %>%
+  mutate(national_rate = CrudeRate[Ca == "S92000003"],
+         difference    = CrudeRate - national_rate) %>%
+  ungroup() %>%
+  filter(Ca != "S92000003")
+
+ggplot(hd_diff, aes(x = difference)) +
+  geom_histogram(binwidth = 15, fill = "hotpink", colour = "purple") +
+  geom_vline(xintercept = 0, colour = "forestgreen", linetype = "dashed", linewidth = 1) +
+  facet_wrap(~ Year, ncol = 1) +
+  labs(title = "Distribution of council CHD crude death rates relative to Scotland",
+       subtitle = "Difference from the national crude rate per 100,000 for 2015, 2019 and 2023",
+       x = "Difference from national rate (per 100,000)",
+       y = "Number of council areas") +
   theme_minimal()
 ```
 - Each bar counts how many councils fall within a 10-point band of difference from the Scotland-wide rate.
@@ -88,28 +92,35 @@ ggplot(council_area_rate, aes(x = difference)) +
 From the histogram we can see...
 
 ```{r}
-rate_hd <- hd_mortalitybyca %>%
-  filter(Year %in% c(2015, 2023),
+dot_hd <- hd_mortalitybyca %>%
+  mutate(Year = as.integer(str_remove(Year, "p"))) %>%
+  filter(Year %in% c(2015, 2019, 2023),
          AgeGroup == "All Ages", Sex == "All",
          Diagnosis == "Coronary Heart Disease",
-         Ca != "S92000003") %>%
-  select(Ca, Year, CrudeRate)
+         Ca != "S92000003")
 
-
-council_order <- rate_hd %>%
+# Order the areas by their 2023 rate (highest ends up at the top)
+ca_order <- dot_hd %>%
   filter(Year == 2023) %>%
   arrange(CrudeRate) %>%
   pull(Ca)
 
-rate_hd <- rate_hd %>%
-  mutate(Ca = factor(Ca, levels = council_order))
+dot_hd <- dot_hd %>%
+  mutate(Ca   = factor(Ca, levels = ca_order),
+         Year = factor(Year))
 
-ggplot(rate_hd, aes(x = CrudeRate, y = Ca)) +
-  geom_col(fill = "red") +
-  facet_wrap(~ Year) +
-  labs(title = "CHD death rate by council area, 2015 and 2023",
-       x = "Crude Rate", y = NULL) +
-  theme_minimal()
+ggplot(dot_hd, aes(x = CrudeRate, y = Ca, colour = Year)) +
+  geom_line(aes(group = Ca), colour = "grey80") +
+  geom_point(size = 2.5) +
+  scale_colour_manual(values = c("2015" = "forestgreen",
+                                 "2019" = "purple",
+                                 "2023" = "hotpink")) +
+  labs(title = "CHD crude death rate by council area, 2015, 2019 and 2023",
+       subtitle = "Crude rate per 100,000, areas ordered by 2023 rate",
+       x = "Crude rate per 100,000", y = "Council area code", colour = NULL,
+       caption = "Rates for small council areas can vary by chance from year to year.") +
+  theme_minimal() +
+  theme(legend.position = "top")
 
 ```
 ```{r}
@@ -117,7 +128,7 @@ ggplot(rate_hd, aes(x = CrudeRate, y = Ca)) +
 
 spread_hd <- hd_mortalitybyca %>%
   mutate(Year = as.integer(str_remove(Year, "p"))) %>%
-  filter(Year %in% c(2015, 2023),
+  filter(Year %in% c(2015, 2019, 2023),
          AgeGroup == "All Ages", Sex == "All",
          Diagnosis == "Coronary Heart Disease",
          Ca != "S92000003") %>%
@@ -135,22 +146,3 @@ spread_hd %>% mutate(across(-Year, ~ round(.x, 1)))
 
 view(spread_hd)
 ```
-```{r}
-bridge_hd <- hd_mortalitybyca %>%
-  filter(Diagnosis == "Coronary Heart Disease", Sex == "All",
-         Ca != "S92000003", Year %in% c(2015, 2023),
-         AgeGroup %in% c("All Ages", "75plus years")) %>%
-  
-  select(Ca, Year, AgeGroup, CrudeRate) %>%
-  
-  pivot_wider(names_from = c(AgeGroup, Year), values_from = CrudeRate) %>%
-  mutate(change_all = `All Ages_2023` - `All Ages_2015`,
-         change_75  = `75plus years_2023` - `75plus years_2015`)
-
-ggplot(bridge_hd, aes(change_75, change_all)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = FALSE) +
-  labs(x = "Change in rate, aged 75+", y = "Change in rate, all ages") +
-  theme_minimal()
-```
-
