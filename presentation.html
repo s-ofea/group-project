@@ -4,7 +4,7 @@
     <title>Scottish Heart Diseases</title>
     <meta charset="utf-8" />
     <meta name="author" content="Group 45: Asini, Tyra, Tanvee, Sofea" />
-    <meta name="date" content="2026-11-30" />
+    <meta name="date" content="2026-12-01" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
     <link href="libs/remark-css-0.0.1/default.css" rel="stylesheet" />
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
@@ -23,7 +23,7 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-11-30
+### 2026-12-01
 ]
 
 ---
@@ -110,6 +110,7 @@ chd_fit_2 &lt;- linear_reg() %&gt;%
 ---
 class: inverse
 #Model Fit Equations and Statistics
+.pull-left[
 
 ``` r
 #Viewing data without Council Areas
@@ -125,7 +126,9 @@ tidy(chd_fit_1)%&gt;%
 ## 2 Year          -0.682
 ## 3 SexMale       63.0
 ```
+]
 --
+.pull-right[
 
 ``` r
 #Viewing data with Council Areas
@@ -149,12 +152,14 @@ tidy(chd_fit_2)%&gt;%
 ## 10 CaS12000017   -9.86 
 ## # ℹ 24 more rows
 ```
+]
 ---
 class:centre
 #Linear Model Equations 
-_Year and Sex as explanatory variables_
+&lt;u&gt;_Year and Sex as explanatory variables_&lt;/u&gt;
 `$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`
-_Year, Sex and Council Area as explanatory variables_
+
+&lt;u&gt;_Year, Sex and Council Area as explanatory variables_&lt;/u&gt;
 $$
 `\begin{aligned}
 \widehat{\text{CrudeRate}} =\ &amp;1491.7098598 - 0.6815885\times\text{Year} + 62.9857119\times\text{Male} \\
@@ -205,8 +210,10 @@ class: inverse, centre
 ---
 
 
+#Statistics of fit model
+&lt;u&gt;_Data which includes adjusted r.squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)_&lt;/u&gt;
+
 ``` r
-#Viewing statistics
 chd_comparison
 ```
 
@@ -220,21 +227,16 @@ chd_comparison
 ## # ℹ abbreviated name: ¹​`Model 2: With council area`
 ```
 ---
+#Evaluation of Modelling
+---
+#Limitations of Model
+---
+#Comparing 2015 and 2023 data 
+---
+#Conclusion
 ---
 
 ---
-
-# Code
-
-## Plot and text
-
-.pull-left[
-- Some text
-- goes here
-]
-.pull-right[
-&lt;img src="presentation_files/figure-html/unnamed-chunk-3-1.png" alt="" width="100%" /&gt;
-]
 
 ---
 

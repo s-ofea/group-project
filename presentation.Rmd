@@ -115,23 +115,28 @@ chd_fit_2 <- linear_reg() %>%
 ---
 class: inverse
 #Model Fit Equations and Statistics
+.pull-left[
 ```{r view-model-stats-1}
 #Viewing data without Council Areas
 tidy(chd_fit_1)%>%
   select(term, estimate)
 ```
+]
 --
+.pull-right[
 ```{r view-model-stats-2}
 #Viewing data with Council Areas
 tidy(chd_fit_2)%>%
   select(term, estimate)
 ```
+]
 ---
 class:centre
 #Linear Model Equations 
-_Year and Sex as explanatory variables_
+<u>_Year and Sex as explanatory variables_</u>
 $$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$
-_Year, Sex and Council Area as explanatory variables_
+
+<u>_Year, Sex and Council Area as explanatory variables_</u>
 $$
 \begin{aligned}
 \widehat{\text{CrudeRate}} =\ &1491.7098598 - 0.6815885\times\text{Year} + 62.9857119\times\text{Male} \\
@@ -258,37 +263,25 @@ chd_metrics %>%
     values_from = .estimate
   )
 ```
+
+#Statistics of fit model
+<u>_Data which includes adjusted r.squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)_</u>
 ```{r rmse-mae-tibble}
-#Viewing statistics
 chd_comparison
 ```
 ---
+#Evaluation of Modelling
+---
+#Limitations of Model
+---
+#Comparing 2015 and 2023 data 
+---
+#Conclusion
 ---
 ```{r}
 
 ```
 ---
-
-# Code
-```{r}
-
-
-```
-## Plot and text
-
-.pull-left[
-- Some text
-- goes here
-]
-.pull-right[
-```{r warning=FALSE, out.width="100%", fig.width=4, echo=FALSE}
-# see how I changed out.width and fig.width from defaults
-# to make the figure bigger
-ggplot(penguins, aes(x = bill_length_mm, y = species, color = species)) +
-  geom_boxplot() +
-  theme_minimal()
-```
-]
 
 ---
 
