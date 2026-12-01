@@ -91,11 +91,18 @@ ggplot(council_wide, aes(CrudeRate_2015, CrudeRate_2023, colour = status_change)
   theme_minimal()
 
 ```
-- Each bar counts how many councils fall within a 10-point band of difference from the Scotland-wide rate.
-- The red dashed line at 0 is the national rate. Councils to the left of it are below the national rate, and councils to the right are above it.
-- It's a quick way to see whether most councils sit near the national rate or spread widely around it, and whether the distribution is lopsided.
 
-From the histogram we can see...
+```{r}
+cor.test(council_wide$CrudeRate_2015, council_wide$CrudeRate_2023)
+
+fit <- lm(CrudeRate_2023 ~ CrudeRate_2015, data = council_wide)
+summary(fit)
+
+council_wide %>%
+  mutate(residual = resid(fit)) %>%
+  arrange(desc(abs(residual))) %>%
+  select(Ca, CrudeRate_2015, CrudeRate_2023, residual)
+```
 
 ```{r}
 dot_hd <- hd_mortalitybyca %>%
@@ -134,7 +141,7 @@ ggplot(dot_hd, aes(x = CrudeRate, y = Ca, colour = Year)) +
 
 spread_hd <- hd_mortalitybyca %>%
   mutate(Year = as.integer(str_remove(Year, "p"))) %>%
-  filter(Year %in% c(2015, 2019, 2023),
+  filter(Year %in% c(2015, 2023),
          AgeGroup == "All Ages", Sex == "All",
          Diagnosis == "Coronary Heart Disease",
          Ca != "S92000003") %>%
