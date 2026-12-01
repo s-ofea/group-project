@@ -33,32 +33,46 @@ hd_mortalitybyca <- read.csv("../data/hd_mortalitybyca.csv")
 ```
 
 ```{r load-data2}
-# 1. 2015 year, all ages, both sexes 
-hd_total2015 <- hd_mortalitybyca %>% 
-  filter(Year == 2015, 
-         AgeGroup == "All Ages", 
+library(tidyverse)
+
+# 1. 2015 and 2023, all ages, both sexes
+hd_total <- hd_mortalitybyca %>%
+  filter(Year %in% c(2015, 2023),
+         AgeGroup == "All Ages",
          Sex == "All",
-         Diagnosis == "Coronary Heart Disease") 
+         Diagnosis == "Coronary Heart Disease")
 
-# 2. National rate  (Scotland total row) 
-scotland_rate <- hd_total2015 %>% 
-  filter(Ca == "S92000003") %>% 
-  pull(CrudeRate) 
+# 2. National rate for each year (Scotland total row)
+scotland_rate <- hd_total %>%
+  filter(Ca == "S92000003") %>%
+  select(Year, national_rate = CrudeRate)
 
-# 3.  above/below national 
-hd_councils <- hd_total2015 %>% 
-  filter(Diagnosis == "Coronary Heart Disease", Ca != "S92000003") %>%
-  mutate(national_rate = scotland_rate,
-         difference = CrudeRate - national_rate, 
-         status = if_else(CrudeRate > national_rate, "Above national", "Below national")) 
+# 3. Compare each council to national rate
+hd_councils <- hd_total %>%
+  filter(Ca != "S92000003") %>%
+  left_join(scotland_rate, by = "Year") %>%
+  mutate(difference = CrudeRate - national_rate,
+         status = if_else(CrudeRate > national_rate,
+                          "Above national", "Below national"))
 
-council_area_rate <- hd_councils %>% 
-  select(national_rate, CrudeRate, difference, status, Ca) 
+council_area_rate <- hd_councils %>%
+  select(Year, Ca, CrudeRate, national_rate, difference, status)
 
-view(council_area_rate) 
+# 4. Years side by side
+council_wide <- council_area_rate %>%
+  pivot_wider(names_from = Year,
+              values_from = c(CrudeRate, national_rate, difference, status),
+              names_glue = "{.value}_{Year}") %>%
+  mutate(change_in_rate = CrudeRate_2023 - CrudeRate_2015,
+         status_change = if_else(status_2015 == status_2023,
+                                 "No change",
+                                 paste(status_2015, "→", status_2023)))
+
+view(council_wide)
 
 ```
 ```
+
 
 ```
 ```{r}
