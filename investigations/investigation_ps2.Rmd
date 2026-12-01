@@ -24,7 +24,7 @@ library(tidymodels)
 # load your data 
 getwd()
 
-hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
+hd_mortalitybyca <- read.csv("../data/hd_mortalitybyca.csv")
 ```
 
 ```{r load-data2}
