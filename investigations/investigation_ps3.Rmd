@@ -28,12 +28,12 @@ library(tidymodels)
 # load your data 
 getwd()
 
-hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
+hd_mortalitybyca <- read.csv("../data/hd_mortalitybyca.csv")
 
 ```
 
 ```{r load-data2}
-# 1. one year, all ages, both sexes 
+# 1. 2015 year, all ages, both sexes 
 hd_total2015 <- hd_mortalitybyca %>% 
   filter(Year == 2015, 
          AgeGroup == "All Ages", 
