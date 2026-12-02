@@ -412,6 +412,19 @@ council_wide <- council_area_rate %>%
 council_wide
 ```
 ---
+##CHD Crude Rate Plot by Council Area 
+```{r scatterplot-ca, echo=FALSE}
+ggplot(council_wide, aes(CrudeRate_2015, CrudeRate_2023, colour = status_change)) +
+  geom_point(size = 3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  coord_equal() +
+  labs(title = "CHD crude death rate by council area, 2015 vs 2023",
+       subtitle = "Points below the dashed line had a lower rate in 2023",
+       x = "Crude rate per 100,000, 2015", y = "Crude rate per 100,000, 2023",
+       colour = NULL) +
+  theme_minimal()
+```
+---
 #Observations from comparing 2015 and 2023
 ###_Clackmannanshire had the biggest positive change in CrudeRates_
 From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below to above the national average
