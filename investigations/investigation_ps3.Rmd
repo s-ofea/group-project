@@ -70,6 +70,9 @@ council_wide <- council_area_rate %>%
 
 view(council_wide)
 
+council_wide %>% arrange(change_in_rate) %>% head(5)   # biggest falls
+council_wide %>% arrange(desc(change_in_rate)) %>% head(5)  # biggest rises
+
 ```
 ```
 
@@ -77,33 +80,29 @@ view(council_wide)
 ```
 ```{r}
 
-
-hd_diff <- hd_mortalitybyca %>%
-  mutate(Year = as.integer(str_remove(Year, "p"))) %>%
-  filter(Year %in% c(2015, 2019, 2023),
-         AgeGroup == "All Ages", Sex == "All",
-         Diagnosis == "Coronary Heart Disease") %>%
-  group_by(Year) %>%
-  mutate(national_rate = CrudeRate[Ca == "S92000003"],
-         difference    = CrudeRate - national_rate) %>%
-  ungroup() %>%
-  filter(Ca != "S92000003")
-
-ggplot(hd_diff, aes(x = difference)) +
-  geom_histogram(binwidth = 15, fill = "hotpink", colour = "purple") +
-  geom_vline(xintercept = 0, colour = "forestgreen", linetype = "dashed", linewidth = 1) +
-  facet_wrap(~ Year, ncol = 1) +
-  labs(title = "Distribution of council CHD crude death rates relative to Scotland",
-       subtitle = "Difference from the national crude rate per 100,000 for 2015, 2019 and 2023",
-       x = "Difference from national rate (per 100,000)",
-       y = "Number of council areas") +
+ggplot(council_wide, aes(CrudeRate_2015, CrudeRate_2023, colour = status_change)) +
+  geom_point(size = 3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  coord_equal() +
+  labs(title = "CHD crude death rate by council area, 2015 vs 2023",
+       subtitle = "Points below the dashed line had a lower rate in 2023",
+       x = "Crude rate per 100,000, 2015", y = "Crude rate per 100,000, 2023",
+       colour = NULL) +
   theme_minimal()
-```
-- Each bar counts how many councils fall within a 10-point band of difference from the Scotland-wide rate.
-- The red dashed line at 0 is the national rate. Councils to the left of it are below the national rate, and councils to the right are above it.
-- It's a quick way to see whether most councils sit near the national rate or spread widely around it, and whether the distribution is lopsided.
 
-From the histogram we can see...
+```
+
+```{r}
+cor.test(council_wide$CrudeRate_2015, council_wide$CrudeRate_2023)
+
+fit <- lm(CrudeRate_2023 ~ CrudeRate_2015, data = council_wide)
+summary(fit)
+
+council_wide %>%
+  mutate(residual = resid(fit)) %>%
+  arrange(desc(abs(residual))) %>%
+  select(Ca, CrudeRate_2015, CrudeRate_2023, residual)
+```
 
 ```{r}
 dot_hd <- hd_mortalitybyca %>%
@@ -142,7 +141,7 @@ ggplot(dot_hd, aes(x = CrudeRate, y = Ca, colour = Year)) +
 
 spread_hd <- hd_mortalitybyca %>%
   mutate(Year = as.integer(str_remove(Year, "p"))) %>%
-  filter(Year %in% c(2015, 2019, 2023),
+  filter(Year %in% c(2015, 2023),
          AgeGroup == "All Ages", Sex == "All",
          Diagnosis == "Coronary Heart Disease",
          Ca != "S92000003") %>%
