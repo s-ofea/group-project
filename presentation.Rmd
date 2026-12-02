@@ -31,7 +31,6 @@ library(tidyverse)
 library(tidymodels)
 library(dplyr)
 library(knitr)
-library(kableExtra)
 library(xaringanthemer)
 library(readr)
 ```
@@ -52,6 +51,12 @@ class: center, middle
 ## Data Analysis and Investigations on Mortality Rates in Scotland due to Coronary Heart Disease
 
 ---
+class: center, middle
+
+#The Dataset 
+_Heart Disease Mortality by Council Area, Public Health Scotland on NHS Scotland Open Data Portal_
+
+---
 class: inverse, center, middle
 
 # Our Problem Statement
@@ -60,8 +65,9 @@ class: inverse, center, middle
 </p>
 
 ---
-#Reasons for choosing the problem statement
-
+#Why did we choose this problem statement?  
+- Understand the patterns of heart disease deaths across different council areas and demographic groups 
+- Identify and address health inequalities, such that improvements can be made respectively 
 
 ---
 class: inverse
@@ -133,9 +139,10 @@ tidy(chd_fit_2)%>%
 ---
 class:centre
 #Linear Model Equations 
-<u>_Year and Sex as explanatory variables_</u>
-$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$
-
+<u>_Year and Sex as explanatory variables_</u
+$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$  
+  
+  
 <u>_Year, Sex and Council Area as explanatory variables_</u>
 $$
 \begin{aligned}
@@ -271,12 +278,167 @@ chd_comparison
 ```
 ---
 #Evaluation of Modelling
+<u>_Comparing R-squared value_</u>  
+-> The higher the r-squared value, the more the variance in mortality rate is explained by the model rather than other predictor variables  
+Model 1: 0.5467618  
+Model 2: 0.7789556 (closer to 1, more accurate)  
+**Model 2 is more accurate**  
+  
+<u>_Comparing Root Mean Square Error (RMSE)_</u>  
+-> The higher RMSE value, the less accurate the model as model' predictions are further away from actual values  
+Model 1: 31.9255304 (higher)  
+Model 2: 21.6250376 (lower)  
+**Model 2 is more accurate**  
+  
+<u>_Comparing Mean Absolute Error (MAE)_</u>  
+-> The higher the MAE value, the further away the model's predictions are from actual values, thus less accurate  
+Model 1: 23.2387862  
+Model 2: 16.3265228  
+**Model 2 is more accurate**  
 ---
-#Limitations of Model
+<u>Comparing plots and their relationships</u>
+.pull-left[
+```{r comparing-resid-plot1, echo=FALSE, fig.width=5.5, fig.height=7, out.width="100%"}
+ggplot(
+  chd_residuals,
+  aes(x = CrudeRate, y = .pred, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "purple"
+  ) +
+  facet_wrap(~Model) +
+  scale_colour_manual(values = c("hotpink", "forestgreen"))+
+  coord_equal() +
+  labs(
+    title = "Actual vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Actual mortality rate",
+    y = "Predicted mortality rate"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+]
+.pull-right[
+```{r comparing-resid-plot2, echo=FALSE, fig.width=5.5, fig.height=7, out.width="100%"}
+#Creating the residual plot
+ggplot(
+  chd_residuals,
+  aes(x = .pred, y = .resid, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "purple"
+  ) +
+  facet_wrap(~Model) +
+  labs(
+    title = "Residuals vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Predicted mortality rate",
+    y = "Residuals"
+  ) +
+  scale_colour_manual(values = c("hotpink", "forestgreen")) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+]
+--
+class: centre
+
+##Model 2 is more suitable to be used as a model to predict coronary heart disease!
 ---
+class: inverse
+#Limitations of Model 2
+####_1. Limited explanatory variables_
+   - Only used Year, Sex and Council Area 
+   - CHD mortality rates could be greatly affected by other variables (eg. diets and stress levels)  
+   
+####_2. Assumption of a Linear Relationship_
+   - Assumed that there was a linear relationship between explanatory and response variables  
+   
+####_3. Limited testing data time period_
+   - Testing data was only based on 2021-2023 data  
+   - Insufficient to predict mortatlity rates accurately 
+
+---
+class: inverse
 #Comparing 2015 and 2023 data 
+```{r 2015-2023-comparison-1}
+#Filtering for 2015 and 2023, all ages, both sexes
+hd_total <- hd_mortalitybyca %>%
+  filter(Year %in% c(2015, 2023),
+         AgeGroup == "All Ages",
+         Sex == "All",
+         Diagnosis == "Coronary Heart Disease")
+```
+```{r 2015-2023-comparison-2}
+#National rate for each year (Scotland total row)
+scotland_rate <- hd_total %>%
+  filter(Ca == "S92000003") %>%
+  select(Year, national_rate = CrudeRate)
+```
+
+```{r 2015-2023-comparison-3}
+#Compare each council to national rate
+hd_councils <- hd_total %>%
+  filter(Ca != "S92000003") %>%
+  left_join(scotland_rate, by = "Year") %>%
+  mutate(difference = CrudeRate - national_rate,
+         status = if_else(CrudeRate > national_rate,
+                          "Above national", "Below national"))
+council_area_rate <- hd_councils %>%
+  select(Year, Ca, CrudeRate, national_rate, difference, status)
+```
 ---
+```{r 2015-2023-comparison-4}
+#Years side by side
+council_wide <- council_area_rate %>%
+  pivot_wider(names_from = Year,
+              values_from = c(CrudeRate, national_rate, difference, status),
+              names_glue = "{.value}_{Year}") %>%
+  mutate(change_in_rate = CrudeRate_2023 - CrudeRate_2015,
+         status_change = if_else(status_2015 == status_2023,
+                                 "No change",
+                                 paste(status_2015, "→", status_2023)))
+```
+--
+```{r council-area-rates}
+council_wide
+```
+---
+#Observations from comparing 2015 and 2023
+###_Clackmannanshire had the biggest positive change in CrudeRates_
+From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below to above the national average
+
+<u>_Possible reasons for this change_</u>
+1. Older Population  
+  - Residents in Clackmannanshire are older on average than Scotland's (mean age of 45 years old vs 42 year old)
+  - Crude rates does not adjust for age, so an older population increases crude rate, regardless of any underlying risk
+  
+2. Small Population 
+   - 51,900 total population
+   - few extra deaths would have a more significant impact on the mortality rate 
+
+---
+#Observations from comparing 2015 and 2023
+###_Shetland Islands had the biggest negative change in CrudeRate_
+From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from below to above the national average  
+
+<u>_Possible reasons for this change_</u>
+1. Health Factors 
+   - General national decline in heart disease deaths 
+   - Improved prevention and treatment (wider use of blood pressure and cholestrol medication, better emergency care, falling smoking rates)
+   
+---
+
 #Conclusion
+
 ---
 ```{r}
 

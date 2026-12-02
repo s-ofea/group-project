@@ -4,7 +4,7 @@
     <title>Scottish Heart Diseases</title>
     <meta charset="utf-8" />
     <meta name="author" content="Group 45: Asini, Tyra, Tanvee, Sofea" />
-    <meta name="date" content="2026-12-01" />
+    <meta name="date" content="2026-12-02" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
     <link href="libs/remark-css-0.0.1/default.css" rel="stylesheet" />
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
@@ -23,7 +23,7 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-12-01
+### 2026-12-02
 ]
 
 ---
@@ -44,6 +44,12 @@ class: center, middle
 ## Data Analysis and Investigations on Mortality Rates in Scotland due to Coronary Heart Disease
 
 ---
+class: center, middle
+
+#The Dataset 
+_Heart Disease Mortality by Council Area, Public Health Scotland on NHS Scotland Open Data Portal_
+
+---
 class: inverse, center, middle
 
 # Our Problem Statement
@@ -52,8 +58,9 @@ class: inverse, center, middle
 &lt;/p&gt;
 
 ---
-#Reasons for choosing the problem statement
-
+#Why did we choose this problem statement?  
+- Understand the patterns of heart disease deaths across different council areas and demographic groups 
+- Identify and address health inequalities, such that improvements can be made respectively 
 
 ---
 class: inverse
@@ -156,9 +163,10 @@ tidy(chd_fit_2)%&gt;%
 ---
 class:centre
 #Linear Model Equations 
-&lt;u&gt;_Year and Sex as explanatory variables_&lt;/u&gt;
-`$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`
-
+&lt;u&gt;_Year and Sex as explanatory variables_&lt;/u
+`$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`  
+  
+  
 &lt;u&gt;_Year, Sex and Council Area as explanatory variables_&lt;/u&gt;
 $$
 `\begin{aligned}
@@ -228,12 +236,147 @@ chd_comparison
 ```
 ---
 #Evaluation of Modelling
+&lt;u&gt;_Comparing R-squared value_&lt;/u&gt;  
+-&gt; The higher the r-squared value, the more the variance in mortality rate is explained by the model rather than other predictor variables  
+Model 1: 0.5467618  
+Model 2: 0.7789556 (closer to 1, more accurate)  
+**Model 2 is more accurate**  
+  
+&lt;u&gt;_Comparing Root Mean Square Error (RMSE)_&lt;/u&gt;  
+-&gt; The higher RMSE value, the less accurate the model as model' predictions are further away from actual values  
+Model 1: 31.9255304 (higher)  
+Model 2: 21.6250376 (lower)  
+**Model 2 is more accurate**  
+  
+&lt;u&gt;_Comparing Mean Absolute Error (MAE)_&lt;/u&gt;  
+-&gt; The higher the MAE value, the further away the model's predictions are from actual values, thus less accurate  
+Model 1: 23.2387862  
+Model 2: 16.3265228  
+**Model 2 is more accurate**  
 ---
-#Limitations of Model
+&lt;u&gt;Comparing plots and their relationships&lt;/u&gt;
+.pull-left[
+&lt;img src="presentation_files/figure-html/comparing-resid-plot1-1.png" alt="" width="100%" /&gt;
+]
+.pull-right[
+&lt;img src="presentation_files/figure-html/comparing-resid-plot2-1.png" alt="" width="100%" /&gt;
+]
+--
+class: centre
+
+##Model 2 is more suitable to be used as a model to predict coronary heart disease!
 ---
+class: inverse
+#Limitations of Model 2
+####_1. Limited explanatory variables_
+   - Only used Year, Sex and Council Area 
+   - CHD mortality rates could be greatly affected by other variables (eg. diets and stress levels)  
+   
+####_2. Assumption of a Linear Relationship_
+   - Assumed that there was a linear relationship between explanatory and response variables  
+   
+####_3. Limited testing data time period_
+   - Testing data was only based on 2021-2023 data  
+   - Insufficient to predict mortatlity rates accurately 
+
+---
+class: inverse
 #Comparing 2015 and 2023 data 
+
+``` r
+#Filtering for 2015 and 2023, all ages, both sexes
+hd_total &lt;- hd_mortalitybyca %&gt;%
+  filter(Year %in% c(2015, 2023),
+         AgeGroup == "All Ages",
+         Sex == "All",
+         Diagnosis == "Coronary Heart Disease")
+```
+
+``` r
+#National rate for each year (Scotland total row)
+scotland_rate &lt;- hd_total %&gt;%
+  filter(Ca == "S92000003") %&gt;%
+  select(Year, national_rate = CrudeRate)
+```
+
+
+``` r
+#Compare each council to national rate
+hd_councils &lt;- hd_total %&gt;%
+  filter(Ca != "S92000003") %&gt;%
+  left_join(scotland_rate, by = "Year") %&gt;%
+  mutate(difference = CrudeRate - national_rate,
+         status = if_else(CrudeRate &gt; national_rate,
+                          "Above national", "Below national"))
+council_area_rate &lt;- hd_councils %&gt;%
+  select(Year, Ca, CrudeRate, national_rate, difference, status)
+```
 ---
+
+``` r
+#Years side by side
+council_wide &lt;- council_area_rate %&gt;%
+  pivot_wider(names_from = Year,
+              values_from = c(CrudeRate, national_rate, difference, status),
+              names_glue = "{.value}_{Year}") %&gt;%
+  mutate(change_in_rate = CrudeRate_2023 - CrudeRate_2015,
+         status_change = if_else(status_2015 == status_2023,
+                                 "No change",
+                                 paste(status_2015, "→", status_2023)))
+```
+--
+
+``` r
+council_wide
+```
+
+```
+## # A tibble: 32 × 11
+##    Ca        CrudeRate_2015 CrudeRate_2023 national_rate_2015 national_rate_2023
+##    &lt;chr&gt;              &lt;dbl&gt;          &lt;dbl&gt;              &lt;dbl&gt;              &lt;dbl&gt;
+##  1 S12000005          124.           156.                133.               127.
+##  2 S12000006          188.           166.                133.               127.
+##  3 S12000008          151.           163.                133.               127.
+##  4 S12000010          144.           129.                133.               127.
+##  5 S12000011          110.           102.                133.               127.
+##  6 S12000013          212.           192.                133.               127.
+##  7 S12000014          125.           134.                133.               127.
+##  8 S12000017          138.           140.                133.               127.
+##  9 S12000018          167.           151.                133.               127.
+## 10 S12000019           96.4           99.7               133.               127.
+## # ℹ 22 more rows
+## # ℹ 6 more variables: difference_2015 &lt;dbl&gt;, difference_2023 &lt;dbl&gt;,
+## #   status_2015 &lt;chr&gt;, status_2023 &lt;chr&gt;, change_in_rate &lt;dbl&gt;,
+## #   status_change &lt;chr&gt;
+```
+---
+#Observations from comparing 2015 and 2023
+###_Clackmannanshire had the biggest positive change in CrudeRates_
+From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below to above the national average
+
+&lt;u&gt;_Possible reasons for this change_&lt;/u&gt;
+1. Older Population  
+  - Residents in Clackmannanshire are older on average than Scotland's (mean age of 45 years old vs 42 year old)
+  - Crude rates does not adjust for age, so an older population increases crude rate, regardless of any underlying risk
+  
+2. Small Population 
+   - 51,900 total population
+   - few extra deaths would have a more significant impact on the mortality rate 
+
+---
+#Observations from comparing 2015 and 2023
+###_Shetland Islands had the biggest negative change in CrudeRate_
+From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from below to above the national average  
+
+&lt;u&gt;_Possible reasons for this change_&lt;/u&gt;
+1. Health Factors 
+   - General national decline in heart disease deaths 
+   - Improved prevention and treatment (wider use of blood pressure and cholestrol medication, better emergency care, falling smoking rates)
+   
+---
+
 #Conclusion
+
 ---
 
 ---
