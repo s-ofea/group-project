@@ -65,9 +65,8 @@ class: inverse, center, middle
 </p>
 
 ---
-#Why did we choose this problem statement?  
-- Understand the patterns of heart disease deaths across different council areas and demographic groups 
-- Identify and address health inequalities, such that improvements can be made respectively 
+class: center, middle
+# Why this problem statement?  
 
 ---
 class: inverse
@@ -139,7 +138,7 @@ tidy(chd_fit_2)%>%
 ---
 class:centre
 #Linear Model Equations 
-<u>_Year and Sex as explanatory variables_</u
+<u>_Year and Sex as explanatory variables_</u>
 $$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$  
   
   
@@ -278,25 +277,25 @@ chd_comparison
 ```
 ---
 #Evaluation of Modelling
-<u>_Comparing R-squared value_</u>  
--> The higher the r-squared value, the more the variance in mortality rate is explained by the model rather than other predictor variables  
+.pull-left[
+####<u>_Comparing R-squared value_</u> 
 Model 1: 0.5467618  
 Model 2: 0.7789556 (closer to 1, more accurate)  
 **Model 2 is more accurate**  
   
-<u>_Comparing Root Mean Square Error (RMSE)_</u>  
--> The higher RMSE value, the less accurate the model as model' predictions are further away from actual values  
+####<u>_Comparing Root Mean Square Error (RMSE)_</u>   
 Model 1: 31.9255304 (higher)  
 Model 2: 21.6250376 (lower)  
 **Model 2 is more accurate**  
-  
-<u>_Comparing Mean Absolute Error (MAE)_</u>  
--> The higher the MAE value, the further away the model's predictions are from actual values, thus less accurate  
+]
+.pull-right[
+####<u>Comparing Mean Absolute Error (MAE)</u>  
 Model 1: 23.2387862  
 Model 2: 16.3265228  
 **Model 2 is more accurate**  
+]
 ---
-<u>Comparing plots and their relationships</u>
+####<u>_Comparing plots and their relationships_</u>
 .pull-left[
 ```{r comparing-resid-plot1, echo=FALSE, fig.width=5.5, fig.height=7, out.width="100%"}
 ggplot(
@@ -413,6 +412,7 @@ council_wide
 ```
 ---
 ##CHD Crude Rate Plot by Council Area 
+<div class="center-plot">
 ```{r scatterplot-ca, echo=FALSE}
 ggplot(council_wide, aes(CrudeRate_2015, CrudeRate_2023, colour = status_change)) +
   geom_point(size = 3) +
@@ -429,7 +429,6 @@ ggplot(council_wide, aes(CrudeRate_2015, CrudeRate_2023, colour = status_change)
 ###_Clackmannanshire had the biggest positive change in CrudeRates_
 From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below to above the national average
 
-<u>_Possible reasons for this change_</u>
 1. Older Population  
   - Residents in Clackmannanshire are older on average than Scotland's (mean age of 45 years old vs 42 year old)
   - Crude rates does not adjust for age, so an older population increases crude rate, regardless of any underlying risk
@@ -443,45 +442,19 @@ From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below t
 ###_Shetland Islands had the biggest negative change in CrudeRate_
 From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from below to above the national average  
 
-<u>_Possible reasons for this change_</u>
 1. Health Factors 
    - General national decline in heart disease deaths 
    - Improved prevention and treatment (wider use of blood pressure and cholestrol medication, better emergency care, falling smoking rates)
    
 ---
-
-#Conclusion
-
----
-```{r}
-
-```
----
-
----
-
-# Tables
-
-If you want to generate a table, make sure it is in the HTML format (instead of Markdown or other formats), e.g.,
-
-```{r iris-table, echo = FALSE}
-kable(head(iris), format = "html")
-```
-
----
-
-# Images
-
-```{r castle, echo = FALSE, out.width = "55%", fig.align = "center", fig.cap = "Image credit: Photo by Jörg Angeli on Unsplash."}
-include_graphics("img/edinburgh-castle.jpg")
-```
-
-Or you can also include a full page image. See next slide.
-
----
-
-
 class: inverse, center, middle
-background-image: url(img/edinburgh-castle.jpg)
-background-size: contain
+#Any Questions?
 ---
+class: center, middle
+background-image: url("img/confetti.jpg")
+background-size: cover
+background-position: center
+
+<h1 style="color: white;">
+Thank you for listening!
+</h1>

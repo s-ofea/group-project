@@ -58,9 +58,8 @@ class: inverse, center, middle
 &lt;/p&gt;
 
 ---
-#Why did we choose this problem statement?  
-- Understand the patterns of heart disease deaths across different council areas and demographic groups 
-- Identify and address health inequalities, such that improvements can be made respectively 
+class: center, middle
+# Why this problem statement?  
 
 ---
 class: inverse
@@ -163,7 +162,7 @@ tidy(chd_fit_2)%&gt;%
 ---
 class:centre
 #Linear Model Equations 
-&lt;u&gt;_Year and Sex as explanatory variables_&lt;/u
+&lt;u&gt;_Year and Sex as explanatory variables_&lt;/u&gt;
 `$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`  
   
   
@@ -236,25 +235,25 @@ chd_comparison
 ```
 ---
 #Evaluation of Modelling
-&lt;u&gt;_Comparing R-squared value_&lt;/u&gt;  
--&gt; The higher the r-squared value, the more the variance in mortality rate is explained by the model rather than other predictor variables  
+.pull-left[
+####&lt;u&gt;_Comparing R-squared value_&lt;/u&gt; 
 Model 1: 0.5467618  
 Model 2: 0.7789556 (closer to 1, more accurate)  
 **Model 2 is more accurate**  
   
-&lt;u&gt;_Comparing Root Mean Square Error (RMSE)_&lt;/u&gt;  
--&gt; The higher RMSE value, the less accurate the model as model' predictions are further away from actual values  
+####&lt;u&gt;_Comparing Root Mean Square Error (RMSE)_&lt;/u&gt;   
 Model 1: 31.9255304 (higher)  
 Model 2: 21.6250376 (lower)  
 **Model 2 is more accurate**  
-  
-&lt;u&gt;_Comparing Mean Absolute Error (MAE)_&lt;/u&gt;  
--&gt; The higher the MAE value, the further away the model's predictions are from actual values, thus less accurate  
+]
+.pull-right[
+####&lt;u&gt;Comparing Mean Absolute Error (MAE)&lt;/u&gt;  
 Model 1: 23.2387862  
 Model 2: 16.3265228  
 **Model 2 is more accurate**  
+]
 ---
-&lt;u&gt;Comparing plots and their relationships&lt;/u&gt;
+####&lt;u&gt;_Comparing plots and their relationships_&lt;/u&gt;
 .pull-left[
 &lt;img src="presentation_files/figure-html/comparing-resid-plot1-1.png" alt="" width="100%" /&gt;
 ]
@@ -351,13 +350,13 @@ council_wide
 ```
 ---
 ##CHD Crude Rate Plot by Council Area 
+&lt;div class="center-plot"&gt;
 &lt;img src="presentation_files/figure-html/scatterplot-ca-1.png" alt="" width="80%" /&gt;
 ---
 #Observations from comparing 2015 and 2023
 ###_Clackmannanshire had the biggest positive change in CrudeRates_
 From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below to above the national average
 
-&lt;u&gt;_Possible reasons for this change_&lt;/u&gt;
 1. Older Population  
   - Residents in Clackmannanshire are older on average than Scotland's (mean age of 45 years old vs 42 year old)
   - Crude rates does not adjust for age, so an older population increases crude rate, regardless of any underlying risk
@@ -371,99 +370,22 @@ From 2015 to 2023, Clackmannanshire's mortality rates **+31.82194** from below t
 ###_Shetland Islands had the biggest negative change in CrudeRate_
 From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from below to above the national average  
 
-&lt;u&gt;_Possible reasons for this change_&lt;/u&gt;
 1. Health Factors 
    - General national decline in heart disease deaths 
    - Improved prevention and treatment (wider use of blood pressure and cholestrol medication, better emergency care, falling smoking rates)
    
 ---
-
-#Conclusion
-
----
-
----
-
----
-
-# Tables
-
-If you want to generate a table, make sure it is in the HTML format (instead of Markdown or other formats), e.g.,
-
-&lt;table&gt;
- &lt;thead&gt;
-  &lt;tr&gt;
-   &lt;th style="text-align:right;"&gt; Sepal.Length &lt;/th&gt;
-   &lt;th style="text-align:right;"&gt; Sepal.Width &lt;/th&gt;
-   &lt;th style="text-align:right;"&gt; Petal.Length &lt;/th&gt;
-   &lt;th style="text-align:right;"&gt; Petal.Width &lt;/th&gt;
-   &lt;th style="text-align:left;"&gt; Species &lt;/th&gt;
-  &lt;/tr&gt;
- &lt;/thead&gt;
-&lt;tbody&gt;
-  &lt;tr&gt;
-   &lt;td style="text-align:right;"&gt; 5.1 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 3.5 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 1.4 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 0.2 &lt;/td&gt;
-   &lt;td style="text-align:left;"&gt; setosa &lt;/td&gt;
-  &lt;/tr&gt;
-  &lt;tr&gt;
-   &lt;td style="text-align:right;"&gt; 4.9 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 3.0 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 1.4 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 0.2 &lt;/td&gt;
-   &lt;td style="text-align:left;"&gt; setosa &lt;/td&gt;
-  &lt;/tr&gt;
-  &lt;tr&gt;
-   &lt;td style="text-align:right;"&gt; 4.7 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 3.2 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 1.3 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 0.2 &lt;/td&gt;
-   &lt;td style="text-align:left;"&gt; setosa &lt;/td&gt;
-  &lt;/tr&gt;
-  &lt;tr&gt;
-   &lt;td style="text-align:right;"&gt; 4.6 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 3.1 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 1.5 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 0.2 &lt;/td&gt;
-   &lt;td style="text-align:left;"&gt; setosa &lt;/td&gt;
-  &lt;/tr&gt;
-  &lt;tr&gt;
-   &lt;td style="text-align:right;"&gt; 5.0 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 3.6 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 1.4 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 0.2 &lt;/td&gt;
-   &lt;td style="text-align:left;"&gt; setosa &lt;/td&gt;
-  &lt;/tr&gt;
-  &lt;tr&gt;
-   &lt;td style="text-align:right;"&gt; 5.4 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 3.9 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 1.7 &lt;/td&gt;
-   &lt;td style="text-align:right;"&gt; 0.4 &lt;/td&gt;
-   &lt;td style="text-align:left;"&gt; setosa &lt;/td&gt;
-  &lt;/tr&gt;
-&lt;/tbody&gt;
-&lt;/table&gt;
-
----
-
-# Images
-
-&lt;div class="figure" style="text-align: center"&gt;
-&lt;img src="img/edinburgh-castle.jpg" alt="Image credit: Photo by Jörg Angeli on Unsplash." width="55%" /&gt;
-&lt;p class="caption"&gt;Image credit: Photo by Jörg Angeli on Unsplash.&lt;/p&gt;
-&lt;/div&gt;
-
-Or you can also include a full page image. See next slide.
-
----
-
-
 class: inverse, center, middle
-background-image: url(img/edinburgh-castle.jpg)
-background-size: contain
+#Any Questions?
 ---
+class: center, middle
+background-image: url("img/confetti.jpg")
+background-size: cover
+background-position: center
+
+&lt;h1 style="color: white;"&gt;
+Thank you for listening!
+&lt;/h1&gt;
     </textarea>
 <style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
 <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
