@@ -66,8 +66,7 @@ class: inverse, center, middle
 
 ---
 class: center, middle
-# Why this problem statement? 
-# Aims of our investigation
+# Why this problem statement, and the aims of our investigation
 
 ---
 class: inverse
@@ -452,14 +451,13 @@ From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from above to
    
 ---
 #Limitations
-<u>1. Limited Data</u>  
-   - only 32 points, so the slope has a wide margin of error
+<u>_1. Limited Data_</u>
+    - Only 32 points, so the slope has a wide margin of error
    
   
-<u>2. Time period</u>
+<u>_2. Time Period_</u>
    - Over 2 years 
-   - a linear trend cannot account for unexpected events
-
+   - A linear trend cannot account for unexpected events
 
 ---
 class: inverse, center, middle
