@@ -222,7 +222,7 @@ ggplot(
 ---
 class: inverse, centre
 
-##Residual vs. Actual Residual Plot
+##Residual vs. Predicted Residual Plot
 <div class="center-plot">
 ```{r resid-plot, echo=FALSE}
 #Creating the residual plot
@@ -446,6 +446,15 @@ From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from below to
    - General national decline in heart disease deaths 
    - Improved prevention and treatment (wider use of blood pressure and cholestrol medication, better emergency care, falling smoking rates)
    
+---
+#Limitations
+1. Limited Data  
+   - only 32 points, so the slope has a wide margin of error. 
+2. Time period
+   - Over 2 years 
+   - a linear trend cannot account for unexpected events
+
+
 ---
 class: inverse, center, middle
 #Any Questions?
