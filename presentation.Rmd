@@ -232,7 +232,7 @@ ggplot(
 ---
 class: inverse, centre
 
-##Residual vs. Predicted Residual Plot
+##Residual Plot
 <div class="center-plot">
 ```{r resid-plot, echo=FALSE}
 #Creating the residual plot
@@ -369,7 +369,7 @@ ggplot(
 --
 class: inverse, centre
 
-##Model 2 is more suitable to be used as a model to predict coronary heart disease!
+##Model 2 is more suitable to be used as a model to predict coronary heart disease mortality rates!
 ---
 class: inverse
 #Limitations of Model 2
