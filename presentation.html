@@ -4,7 +4,7 @@
     <title>Scottish Heart Diseases</title>
     <meta charset="utf-8" />
     <meta name="author" content="Group 45: Asini, Tyra, Tanvee, Sofea" />
-    <meta name="date" content="2026-12-03" />
+    <meta name="date" content="2026-12-04" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
     <link href="libs/remark-css-0.0.1/default.css" rel="stylesheet" />
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
@@ -23,7 +23,7 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-12-03
+### 2026-12-04
 ]
 
 ---
@@ -56,11 +56,17 @@ class: inverse, center, middle
 &lt;p style="font-size: 24px;"&gt;
 &lt;em&gt;How can we predict coronary heart disease mortality rates in Scotland, and how have geographical disparities in mortality rates changed between 2015 and 2023?
 &lt;/p&gt;
+---
+
+class: center, middle
+
+## Why this problem statement?
+&lt;em&gt;As a leading cause of death in Scotland, it does not affect every council area equally&lt;/p&gt;
 
 ---
-class: center, middle
-# Why this problem statement, and the aims of our investigation
 
+class: center, middle
+#Aims of our investigations
 ---
 class: inverse
 #Tidying Data
@@ -81,6 +87,8 @@ chd_ca &lt;- hd_mortalitybyca %&gt;%
 ```
 
 ---
+class: inverse
+
 #Codes
 .pull-left[
 _Splitting data into training and testing data_
@@ -160,7 +168,7 @@ tidy(chd_fit_2)%&gt;%
 ```
 ]
 ---
-class:centre
+class:inverse, centre
 #Linear Model Equations 
 &lt;u&gt;_Year and Sex as explanatory variables_&lt;/u&gt;
 `$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`  
@@ -176,6 +184,8 @@ $$
 \end{aligned}`
 $$
 ---
+class: inverse
+
 #Augmenting Data and Calculating Residuals 
 
 ``` r
@@ -215,6 +225,8 @@ class: inverse, centre
 &lt;img src="presentation_files/figure-html/resid-plot-1.png" alt="" width="80%" /&gt;
 &lt;/div&gt;
 ---
+class: inverse
+
 
 
 #Statistics of fit model
@@ -234,6 +246,8 @@ chd_comparison
 ## # ℹ abbreviated name: ¹​`Model 2: With council area`
 ```
 ---
+class: inverse
+
 #Evaluation of Modelling
 .pull-left[
 ####&lt;u&gt;_Comparing R-squared value_&lt;/u&gt; 
@@ -241,14 +255,14 @@ Model 1: 0.5467618
 Model 2: 0.7789556 (closer to 1, more accurate)  
 **Model 2 is more accurate**  
   
---
+
 ####&lt;u&gt;_Comparing Root Mean Square Error (RMSE)_&lt;/u&gt;   
 Model 1: 31.9255304 (higher)  
 Model 2: 21.6250376 (lower)  
 **Model 2 is more accurate**  
 ]
 
---
+
 .pull-right[
 ####&lt;u&gt;Comparing Mean Absolute Error (MAE)&lt;/u&gt;  
 Model 1: 23.2387862  
@@ -256,6 +270,8 @@ Model 2: 16.3265228
 **Model 2 is more accurate**  
 ]
 ---
+class: inverse
+
 ####&lt;u&gt;_Comparing plots and their relationships_&lt;/u&gt;
 .pull-left[
 &lt;img src="presentation_files/figure-html/comparing-resid-plot1-1.png" alt="" width="100%" /&gt;
@@ -264,7 +280,7 @@ Model 2: 16.3265228
 &lt;img src="presentation_files/figure-html/comparing-resid-plot2-1.png" alt="" width="100%" /&gt;
 ]
 --
-class: centre
+class: inverse, centre
 
 ##Model 2 is more suitable to be used as a model to predict coronary heart disease!
 ---
@@ -279,11 +295,10 @@ class: inverse
    
 ####_3. Limited testing data time period_
    - Testing data was only based on 2021-2023 data  
-   - Insufficient to predict mortatlity rates accurately 
+   - Insufficient to predict mortality rates accurately 
 
 ---
-class: inverse
-#Comparing 2015 and 2023 data 
+#2015 and 2023 data 
 
 ``` r
 #Filtering for 2015 and 2023, all ages, both sexes
@@ -314,18 +329,8 @@ council_area_rate &lt;- hd_councils %&gt;%
   select(Year, Ca, CrudeRate, national_rate, difference, status)
 ```
 ---
+#Comparing 2015 and 2023 data
 
-``` r
-#Years side by side
-council_wide &lt;- council_area_rate %&gt;%
-  pivot_wider(names_from = Year,
-              values_from = c(CrudeRate, national_rate, difference, status),
-              names_glue = "{.value}_{Year}") %&gt;%
-  mutate(change_in_rate = CrudeRate_2023 - CrudeRate_2015,
-         status_change = if_else(status_2015 == status_2023,
-                                 "No change",
-                                 paste(status_2015, "→", status_2023)))
-```
 --
 
 ``` r
@@ -379,11 +384,11 @@ From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from above to
    
 ---
 #Limitations
-&lt;u&gt;_1. Limited Data_&lt;/u&gt;
-    - Only 32 points, so the slope has a wide margin of error
-   
+####_1. Limited Data_
+   - 32 points only 
+   - slope has a wider margin of error
   
-&lt;u&gt;_2. Time Period_&lt;/u&gt;
+####_2. Time Period_
    - Over 2 years 
    - A linear trend cannot account for unexpected events
 
