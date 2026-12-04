@@ -38,12 +38,6 @@ class: center, middle, inverse, title-slide
 
 
 
-
-class: center, middle
-
-## Data Analysis and Investigations on Mortality Rates in Scotland due to Coronary Heart Disease
-
----
 class: center, middle
 
 #The Dataset 
@@ -56,12 +50,17 @@ class: inverse, center, middle
 &lt;p style="font-size: 24px;"&gt;
 &lt;em&gt;How can we predict coronary heart disease mortality rates in Scotland, and how have geographical disparities in mortality rates changed between 2015 and 2023?
 &lt;/p&gt;
+---
+
+class: center, middle
+
+## Why this problem statement?
+&lt;em&gt;As a leading cause of death in Scotland, it does not affect every council area equally&lt;/p&gt;
 
 ---
-class: center, middle
-# Why this problem statement? 
-# Aims of our investigation
 
+class: center, middle
+#Aims of our investigations
 ---
 class: inverse
 #Tidying Data
@@ -82,6 +81,8 @@ chd_ca &lt;- hd_mortalitybyca %&gt;%
 ```
 
 ---
+class: inverse
+
 #Codes
 .pull-left[
 _Splitting data into training and testing data_
@@ -161,7 +162,7 @@ tidy(chd_fit_2)%&gt;%
 ```
 ]
 ---
-class:centre
+class:inverse, centre
 #Linear Model Equations 
 &lt;u&gt;_Year and Sex as explanatory variables_&lt;/u&gt;
 `$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$`  
@@ -177,6 +178,8 @@ $$
 \end{aligned}`
 $$
 ---
+class: inverse
+
 #Augmenting Data and Calculating Residuals 
 
 ``` r
@@ -211,15 +214,17 @@ class: inverse, centre
 ---
 class: inverse, centre
 
-##Residual vs. Predicted Residual Plot
+##Residual Plot
 &lt;div class="center-plot"&gt;
 &lt;img src="presentation_files/figure-html/resid-plot-1.png" alt="" width="80%" /&gt;
 &lt;/div&gt;
 ---
+class: inverse
+
 
 
 #Statistics of fit model
-&lt;u&gt;_Data which includes adjusted r.squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)_&lt;/u&gt;
+_**Data including adjusted R-squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)**_
 
 ``` r
 chd_comparison
@@ -235,6 +240,8 @@ chd_comparison
 ## # ℹ abbreviated name: ¹​`Model 2: With council area`
 ```
 ---
+class: inverse
+
 #Evaluation of Modelling
 .pull-left[
 ####&lt;u&gt;_Comparing R-squared value_&lt;/u&gt; 
@@ -242,14 +249,14 @@ Model 1: 0.5467618
 Model 2: 0.7789556 (closer to 1, more accurate)  
 **Model 2 is more accurate**  
   
---
+
 ####&lt;u&gt;_Comparing Root Mean Square Error (RMSE)_&lt;/u&gt;   
 Model 1: 31.9255304 (higher)  
 Model 2: 21.6250376 (lower)  
 **Model 2 is more accurate**  
 ]
 
---
+
 .pull-right[
 ####&lt;u&gt;Comparing Mean Absolute Error (MAE)&lt;/u&gt;  
 Model 1: 23.2387862  
@@ -257,6 +264,8 @@ Model 2: 16.3265228
 **Model 2 is more accurate**  
 ]
 ---
+class: inverse
+
 ####&lt;u&gt;_Comparing plots and their relationships_&lt;/u&gt;
 .pull-left[
 &lt;img src="presentation_files/figure-html/comparing-resid-plot1-1.png" alt="" width="100%" /&gt;
@@ -265,9 +274,9 @@ Model 2: 16.3265228
 &lt;img src="presentation_files/figure-html/comparing-resid-plot2-1.png" alt="" width="100%" /&gt;
 ]
 --
-class: centre
+class: inverse, centre
 
-##Model 2 is more suitable to be used as a model to predict coronary heart disease!
+##Model 2 is more suitable to be used as a model to predict coronary heart disease mortality rates!
 ---
 class: inverse
 #Limitations of Model 2
@@ -279,12 +288,11 @@ class: inverse
    - Assumed that there was a linear relationship between explanatory and response variables  
    
 ####_3. Limited testing data time period_
-   - Testing data was only based on 2021-2023 data  
-   - Insufficient to predict mortatlity rates accurately 
+   - Testing data was only based on 2022-2023 data  
+   - Insufficient to predict mortality rates accurately 
 
 ---
-class: inverse
-#Comparing 2015 and 2023 data 
+####2015 vs 2023 to find out which Council Area differed from Scottish average 
 
 ``` r
 #Filtering for 2015 and 2023, all ages, both sexes
@@ -315,19 +323,9 @@ council_area_rate &lt;- hd_councils %&gt;%
   select(Year, Ca, CrudeRate, national_rate, difference, status)
 ```
 ---
+#Comparing 2015 and 2023 data
 
-``` r
-#Years side by side
-council_wide &lt;- council_area_rate %&gt;%
-  pivot_wider(names_from = Year,
-              values_from = c(CrudeRate, national_rate, difference, status),
-              names_glue = "{.value}_{Year}") %&gt;%
-  mutate(change_in_rate = CrudeRate_2023 - CrudeRate_2015,
-         status_change = if_else(status_2015 == status_2023,
-                                 "No change",
-                                 paste(status_2015, "→", status_2023)))
-```
---
+
 
 ``` r
 council_wide
@@ -380,18 +378,14 @@ From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from above to
    
 ---
 #Limitations
-&lt;u&gt;1. Limited Data&lt;/u&gt;  
-   - only 32 points, so the slope has a wide margin of error
-   
+####_1. Limited Data_
+   - 32 points only 
+   - slope has a wider margin of error
   
-&lt;u&gt;2. Time period&lt;/u&gt;
+####_2. Time Period_
    - Over 2 years 
-   - a linear trend cannot account for unexpected events
+   - A linear trend cannot account for unexpected events
 
-
----
-class: inverse, center, middle
-#Any Questions?
 ---
 class: center, middle
 background-image: url("img/confetti.jpg")
