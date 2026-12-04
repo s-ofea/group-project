@@ -38,12 +38,6 @@ class: center, middle, inverse, title-slide
 
 
 
-
-class: center, middle
-
-## Data Analysis and Investigations on Mortality Rates in Scotland due to Coronary Heart Disease
-
----
 class: center, middle
 
 #The Dataset 
@@ -230,7 +224,7 @@ class: inverse
 
 
 #Statistics of fit model
-&lt;u&gt;_Data which includes adjusted r.squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)_&lt;/u&gt;
+_**Data including adjusted R-squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)**_
 
 ``` r
 chd_comparison
@@ -294,11 +288,11 @@ class: inverse
    - Assumed that there was a linear relationship between explanatory and response variables  
    
 ####_3. Limited testing data time period_
-   - Testing data was only based on 2021-2023 data  
+   - Testing data was only based on 2022-2023 data  
    - Insufficient to predict mortality rates accurately 
 
 ---
-#2015 and 2023 data 
+####2015 vs 2023 to find out which Council Area differed from Scottish average 
 
 ``` r
 #Filtering for 2015 and 2023, all ages, both sexes
@@ -331,7 +325,7 @@ council_area_rate &lt;- hd_councils %&gt;%
 ---
 #Comparing 2015 and 2023 data
 
---
+
 
 ``` r
 council_wide
@@ -392,9 +386,6 @@ From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from above to
    - Over 2 years 
    - A linear trend cannot account for unexpected events
 
----
-class: inverse, center, middle
-#Any Questions?
 ---
 class: center, middle
 background-image: url("img/confetti.jpg")

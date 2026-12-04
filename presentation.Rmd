@@ -45,12 +45,6 @@ knitr::opts_chunk$set(fig.retina = 3, dpi = 300, fig.width = 6, fig.asp = 0.618,
 hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
 ```
 
-
-class: center, middle
-
-## Data Analysis and Investigations on Mortality Rates in Scotland due to Coronary Heart Disease
-
----
 class: center, middle
 
 #The Dataset 
@@ -283,7 +277,7 @@ chd_metrics %>%
 ```
 
 #Statistics of fit model
-<u>_Data which includes adjusted r.squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)_</u>
+_**Data including adjusted R-squared, Root Mean Square Error (RMSE) and Mean Absolute Error (MAE)**_
 ```{r rmse-mae-tibble}
 chd_comparison
 ```
@@ -381,11 +375,11 @@ class: inverse
    - Assumed that there was a linear relationship between explanatory and response variables  
    
 ####_3. Limited testing data time period_
-   - Testing data was only based on 2021-2023 data  
+   - Testing data was only based on 2022-2023 data  
    - Insufficient to predict mortality rates accurately 
 
 ---
-#2015 and 2023 data 
+####2015 vs 2023 to find out which Council Area differed from Scottish average 
 ```{r 2015-2023-comparison-1}
 #Filtering for 2015 and 2023, all ages, both sexes
 hd_total <- hd_mortalitybyca %>%
@@ -425,7 +419,7 @@ council_wide <- council_area_rate %>%
                                  "No change",
                                  paste(status_2015, "→", status_2023)))
 ```
---
+
 ```{r council-area-rates}
 council_wide
 ```
@@ -475,9 +469,6 @@ From 2015 to 2023, Shetland Islands' mortality rates **-79.64875** from above to
    - Over 2 years 
    - A linear trend cannot account for unexpected events
 
----
-class: inverse, center, middle
-#Any Questions?
 ---
 class: center, middle
 background-image: url("img/confetti.jpg")
