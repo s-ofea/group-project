@@ -1,13 +1,13 @@
 
-title: "Coronary Heart Disease Mortality Across Scottish Council Areas"
-author: "by Group-45: Tyra, Tanvee, Asini, Sofea"
+## Coronary Heart Disease Mortality Across Scottish Council Areas
+Group-45: Tyra, Tanvee, Asini, Sofea"
 date: "`r Sys.Date()`"
 output: html_document
 ---
 
 ## Introduction
 
-As heart disease is a major health concern in Scotland, understanding the patterns of heart disease deaths across different geographical area and demographic groups can help identify health inequalities and support improvements in council area for planning healthcare and prevention strategies.
+As heart disease is a major health concern in Scotland, understanding the patterns of heart disease deaths across different council area and demographic groups can help identify health inequalities and support improvements in council area for planning healthcare and prevention strategies.
 
 This project uses the Heart Disease Mortality by Council Area dataset, published by Public Health Scotland on the NHS Scotland Open Data portal. It records deaths from heart disease in each of Scotland's 32 council areas, plus a Scotland-wide total, for 2015 to 2024(provisional value). Each row gives the number of deaths, the crude death rate and the European age-sex standardised rate (EASR) per 100,000 population. These are broken down by diagnosis, by sex, and by age group.
 
@@ -22,6 +22,8 @@ knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(dplyr)
 library(tidymodels)
+library(knitr)
+library(patchwork)
 # Add any other libraries here
 
 
@@ -39,82 +41,391 @@ hd_mortalitybyca<- read.csv("data/hd_mortalitybyca.csv")
 
 ## Research Question
 
-Describe your research question here. Include why this question might be of interest. 
+Our research question is 'How can we predict coronary heart disease mortality rates in Scotland, and how have geographical disparities in mortality rates changed between 2015 and 2023?' 
 
-This project focuses on coronary heart disease (CHD) and compares 2015 with 2023, the latest year with finalised figures. It asks:
-
-
-1. What is the trend in mortality rates of each gender due to coronary heart disease for those over 75 years old from 2015-2023?
-
-2. Which Scottish council areas had the highest and lowest coronary heart disease mortality rates in 2015 and 2023, and has the gap between them widened or narrowed?
-
-
-
-
-## Exploratory statistics of data
-
-Briefly describe your dataset here - include a description of the key variables you will be investigating. 
-Include a citation for your data. 
-See http://libraryguides.vu.edu.au/c.php?g=386501&p=4347840 for guidance on proper citation for datasets. 
-If you got your data off the web, make sure to state the retrieval date.
-```{r}
-# exploring dataset
+Why Coronary heart disease you ask?
+```{r, echo=FALSE}
 
 hd <- hd_mortalitybyca %>%
   mutate(provisional = str_detect(Year, "p$"),
          Year = as.integer(str_remove(Year, "p")))
 
-glimpse(hd)
-summary(hd)
-colSums(is.na(hd))
-count(hd, Diagnosis)
-count(hd, AgeGroup)
-count(hd, Ca)
-
 hd %>% filter(Ca == "S92000003", AgeGroup == "All Ages", Sex == "All") %>%
-  ggplot(aes(Year, CrudeRate, colour = Diagnosis)) + geom_line(size = 1)
+  ggplot(aes(Year, CrudeRate, colour = Diagnosis)) + geom_line(linewidth = 1)
+```
+
+From this line chart created, the highest crude death rate is for coronary heart disease showing it is a serious problem needed to be addressed for the nation. 
+
+## The Data Set
+ The data set compromises of 23,760 rows and 13 columns with no missing values. However there are some aggregates overlap as 'All Ages', 'under75' and 'All'(sex) are totals of other rows. To start, we needed to wrangle and tidy the dataset.
+
+```{r}
+
+#Wrangling and tidying: 
+chd_ca <- hd_mortalitybyca %>%
+  filter(
+  Year != "2024p", 
+  Ca != "S92000003",
+  Diagnosis == "Coronary Heart Disease",
+  AgeGroup == "All Ages",
+  Sex != "All") %>%
+    mutate(
+      Year = as.numeric(Year),
+      Ca = as.factor(Ca),
+      Sex = as.factor(Sex))
+```
 
 
-mean(hd_mortalitybyca$CrudeRate, na.rm = TRUE)
-median(hd_mortalitybyca$CrudeRate, na.rm = TRUE)
-sd(hd_mortalitybyca$CrudeRate, na.rm = TRUE)
+```{r, echo=FALSE}
 
-dataset_table <- data.frame(
-  Variable = names(hd_mortalitybyca),
-  Data_Type = sapply(hd_mortalitybyca, function(x) class(x)[1]),
-  Unique_Values = sapply(hd_mortalitybyca, function(x) 
-    length(unique(na.omit(x)))),
-  Missing_Values = sapply(hd_mortalitybyca, function(x) 
-    sum(is.na(x)))
+wrangling_steps <- tibble(
+  Step = 1:8,
+  Code = c('Year != "2024p"',
+           'Ca != "S92000003"',
+           'Diagnosis == "Coronary Heart Disease"',
+           'AgeGroup == "All Ages"',
+           'Sex != "All"',
+           'Year = as.numeric(Year)',
+           'Ca = as.factor(Ca)',
+           'Sex = as.factor(Sex)'),
+  What_it_does = c("Removes the provisional 2024 rows",
+                   "Removes the Scotland total row",
+                   "Keeps CHD only",
+                   "Keeps all-ages rows, not the separate age bands",
+                   "Removes the combined-sex rows, keeping Male and Female",
+                   "Converts year from text to a number",
+                   "Stores council area as a category",
+                   "Stores sex as a category"),
+  Why = c("Provisional figures may be revised",
+          "Keeps only the 32 councils and avoids double-counting",
+          "To Match the research question",
+          "Age bands overlap with the all-ages total",
+          "Combined rows duplicate the male and female rows",
+          "The model needs a numeric year to fit a trend",
+          "Gives each council its own coefficient in the regression",
+          "Gives each sex its own coefficient in the regression")
 )
 
-
-print(dataset_table)
+kable(wrangling_steps,
+      col.names = c("Step", "Code", "What it does", "Why"),
+      caption = "Data wrangling steps for the CHD regression models")
 ```
-As seen by the visualisation above, the highest crude rate is coronary heart disease. Which is why we decided to focus on coronary heart diseases as our main topic of investigation. 
+## Modelling
+
+The cleaned dataset is split into a training set ranging between 2015-2021 and a testing set covering  2022- 2023. Since the goal of this investigation is to create predictive models, the data is split in chronological order, rather than generating a random split, such that historical mortality rates can be used to predict future outcomes. The ratio of the split chosen is approximately 78:22 to provide a sufficient amount of observations for model estimation, while keeping two years of unseen data for testing.
+
+We constructed two multiple linear regression models, by fitting the training data. The first uses year and sex as explanatory variables, while the second additionally incorporates council area to account for variation in geographical location. 
+```{r, echo=FALSE}
+model_table <- data.frame(
+  " " = c("Numerical Explanatory Variable",
+          "Categorical Explanatory Variables",
+          "Response Variable"),
+  "Model 1 (chd_fit_1)" = c("Year", "Sex", "Crude Rate"),
+  "Model 2 (chd_fit_2)" = c("Year", "Sex, Ca (Council Area)", "Crude Rate"),
+  check.names = FALSE
+)
+
+knitr::kable(model_table)
+
+```
+
+
+## Model 1: Year and Sex against Crude Rate
+ 
+
+```{r, echo=FALSE}
+#Splitting the data 
+chd_train <- chd_ca %>%
+  filter(Year <= 2021)
+
+chd_test <- chd_ca %>%
+  filter(Year >= 2022)
+```
+
+```{r, echo=FALSE}
+#Fitting the data into a linear regression
+chd_fit_1 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(
+    CrudeRate ~ Year + Sex,
+    data = chd_train)
+
+chd_fit_2 <- linear_reg() %>%
+  set_engine("lm") %>%
+  fit(
+    CrudeRate ~ Year + Sex + Ca,
+    data = chd_train)
+```
+
+```{r, echo=FALSE}
+#Viewing data without Council Areas
+tidy(chd_fit_1)%>%
+  select(term, estimate)
+```
+$$\widehat{\text{CrudeRate}} = 1477.8319980 - 0.6815885\times \text{Year} + 62.9857119\times\text{Male}$$
+The model accounts for yearly change and differences in sex, but predicts identical crude mortality rates across council areas that cover the same year and sex. Therefore, identical mortality rates are predicted across all council areas for a given year and sex.
+
+The model predicts an annual decrease of approximately 0.682 deaths per 100,000 people caused by coronary heart disease, holding sex constant. This is shown by the negative coefficient of the variable “Year”. 
+Since sex is a binary categorical variable, it is represented by a dummy variable that takes the value of 0 for females and 1 for males. This allows the predicted CHD mortality rates for each sex to be obtained by substituting the corresponding value into the regression equation. The positive coefficient for Male indicates that male mortality rates are predicted to be approximately 62.986 deaths per 100000 people higher than female mortality rates in the same year. It should be noted that the intercept of the model has limited practical interpretation, given that it represents the CHD mortality rate for year 0, which lies outside the range of data obtained. 
+
+ 
+
+## Model 2: Year, Sex and Council Area against Crude Rate
+ 
+
+```{r, echo=FALSE}
+#Viewing data with Council Areas
+tidy(chd_fit_2)%>%
+  select(term, estimate)
+```
+
+ 
+$$
+\begin{aligned}
+\widehat{\text{CrudeRate}} =\ &1491.7098598 - 0.6815885\times\text{Year} + 62.9857119\times\text{Male} \\
+&+ 20.4267302\times\text{CaS12000006}+ 14.9558896\times\text{CaS12000008} \\
+&+ \cdots \\
+&- 24.8701480\times\text{CaS12000050}
+\end{aligned}
+$$
+
+The second model extends the first one by obtaining the added explanatory variable of Council Area, meaning that it distinguishes CHD mortality rate based on year, sex and geographical location. In the model, the 32 council areas are represented by 31 dummy variables and one randomly selected council area as the reference level, Clackmannanshire (S12000005). Each dummy variable takes the value of 1 if the observation belongs to the corresponding council area and 0 otherwise. The associated coefficients represent the predicted differences in CHD mortality rates relative to Clackmannanshire, holding year and sex constant. 
+
+The models assume no interaction between the variables, and therefore the model predicts  a constant decrease of approximately 0.682 in CHD mortality rate per year across council areas and sexes, and also assumes that the differences in CHD mortality rate remain the same between the council areas over time.
+
+
+
+```{r, echo=FALSE}
+#Augmenting data
+chd_aug_1 <- augment(
+  chd_fit_1,
+  new_data = chd_test)
+
+chd_aug_2 <- augment(
+  chd_fit_2,
+  new_data = chd_test)
+```
+
+```{r, echo=FALSE}
+#Calculating the residuals
+chd_residuals <- bind_rows(
+  chd_aug_1 %>%
+    mutate(Model = "Model 1: Without council area"),
+  chd_aug_2 %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  mutate(.resid = CrudeRate - .pred)
+```
+
+```{r, echo=FALSE}
+#Combining into one tibble
+chd_fit_stats <- bind_rows(
+  glance(chd_fit_1) %>%
+    mutate(Model = "Model 1: Without council area"),
+  glance(chd_fit_2) %>%
+    mutate(Model = "Model 2: With council area")
+) %>%
+  select(Model, adj.r.squared)
+
+```
+
+```{r, echo=FALSE}
+#Viewing the metrics
+chd_metrics <- chd_residuals %>%
+  group_by(Model) %>%
+  metrics(truth = CrudeRate, estimate = .pred)
+```
+
+
+  
+## Evaluation of Models  
+```{r, echo=FALSE}
+#Creation of tibble
+chd_comparison <- bind_rows(
+  chd_fit_stats %>%
+    mutate(
+      .metric = "Adjusted R²",
+      .estimate = adj.r.squared,
+      Data = "Training"
+    ) %>%
+    select(Model, .metric, .estimate, Data),
+chd_metrics %>%
+    filter(.metric %in% c("rmse", "mae")) %>%
+    mutate(Data = "Testing") %>%
+    select(Model, .metric, .estimate, Data)
+) %>%
+  pivot_wider(
+    names_from = Model,
+    values_from = .estimate
+  )
+```
+```{r, echo=FALSE}
+chd_comparison
+```
+
+
+To compare both models, model 1 (Year and Sex as predictors) and model 2 (Year, Sex and Council Areas as predictors), we use adjusted R-squared values, root mean square error (RMSE) and mean absolute error (MAE). Model 2 performs better, indicated by the higher adjusted R-squared value of 0.7789556, compared to 0.5467618 in model 1. This indicates that council area in model 2 explains a greater variation in CHD mortality rates. From the data, it can be seen that model 1 and 2 have an RMSE of 31.9255304 and 21.6250376, and an MAE of 23.2387862 and 16.3265228 respectively. RMSE and MAE both measure how far a model’s predictions are from actual values, thus a lower RMSE and MAE would indicate that a model is more accurate. From the data, we thus can conclude that Model 2 is more accurate in predictions, and thus more suitable to be a model used in our investigations.
+
+```{r, echo=FALSE}
+p1 <- ggplot(
+  chd_residuals,
+  aes(x = .pred, y = .resid, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "purple"
+  ) +
+  facet_wrap(~Model) +
+  labs(
+    title = "Residuals vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Predicted mortality rate",
+    y = "Residuals"
+  ) +
+  scale_colour_manual(values = c("hotpink", "forestgreen")) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+```{r, echo=FALSE}
+p2 <- ggplot(
+  chd_residuals,
+  aes(x = CrudeRate, y = .pred, colour = Model)
+) +
+  geom_point(alpha = 0.6) +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    colour = "purple"
+  ) +
+  facet_wrap(~Model) +
+  scale_colour_manual(values = c("hotpink", "forestgreen")) +
+  coord_equal() +
+  labs(
+    title = "Actual vs predicted mortality rates",
+    subtitle = "Testing data from 2022–2023",
+    x = "Actual mortality rate",
+    y = "Predicted mortality rate"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+```{r, echo=FALSE}
+p1 + p2 + plot_layout(widths = c(1, 1))
+```
+
+The **residual and actual vs predicted plots** further support this. **Model 1**'s predictions show greater deviations from the zero residual line and line of equality, while **Model 2**'s points are generally more closely clustered around these lines. This suggests that Model 2 produces more accurate predictions with smaller errors
+
+To visually compare and evaluate the predictive performance of both models, the testing data was used to create an **actual vs predicted values plot** and a **residual plot**. Since the models were fitted using the training data, using the same data to evaluate their predictive performance could lead to biased or overly optimistic conclusions, so using unseen data would work better to estimate how the models make conclusions on new observations. 
+
+The **actual vs predicted plot** was constructed containing an identity line, which for both models represent perfect predictions (predicted value = actual value). For **model 1**, the points generate two horizontal lines, which represent one gender each, and is due to the model not distinguishing between council areas covering the same year and sex. However, for **model 2** the points are evenly scattered closer to the identity line, suggesting that the second model presents higher accuracy in predicting the correct crude rate value. Ultimately, this proposes that the inclusion of council area as an explanatory variable increases the models predictive ability as it can obtain a larger range of variation CHD mortality rates.
+
+## Limitations 
+
+While evaluating our investigation, we found some limitations to it. For both models, we only filtered for Year, Sex and Council Area. However, the mortality rates can also be heavily dependent on other factors that were not captured, such as age distribution, diets or stress. In our models we have also assumed that there was a linear relationship between the explanatory and response variables, for example, between Year and the mortality rate. Our testing data is only based from 2021 to 2023, meaning that only 2 years worth of data is used to evaluate the models. This may not be enough data to predict accurately the patterns of mortality rates after 2023. 
+
+As the inclusion of council areas improved the predictive performance of our model, we proceeded to investigate geographical differences in CHD mortality rates by identifying the council areas with the highest and lowest mortality rates and examining whether the gap between them widened or narrowed between 2015 and 2023.
 
 
 
 
+**Having established how useful council area is for the model to predict CHD mortality rates, we proceeded to investigate differences in mortality rates across the council areas, and how these have changed between 2015 and 2023?**
+
+We first decided to look at the beginning of the data set (2015) to try and find which council areas differed from the Scottish average. To find the national rate we used the scottish national code and pulled the crude rate which acted as a benchmark for the rest of the data set
+
+We then filtered through each council area and found the difference from scottish average in both 2015 and 2023 to see which areas have had the biggest changes. We then used council wide, to establish a tibble with each council area as a row and the 2015 crude rate and 2023 crude rate side by side
 
 
-## Findings
+```{r, echo=FALSE}
+#Filtering for 2015 and 2023, all ages, both sexes
+hd_total <- hd_mortalitybyca %>%
+  filter(Year %in% c(2015, 2023),
+         AgeGroup == "All Ages",
+         Sex == "All",
+         Diagnosis == "Coronary Heart Disease")
+```
+```{r 2015-2023-comparison-2}
+#National rate for each year (Scotland total row)
+scotland_rate <- hd_total %>%
+  filter(Ca == "S92000003") %>%
+  select(Year, national_rate = CrudeRate)
+```
 
-The write-up of your project and findings go here. 
+```{r, echo=FALSE}
+#Compare each council to national rate
+hd_councils <- hd_total %>%
+  filter(Ca != "S92000003") %>%
+  left_join(scotland_rate, by = "Year") %>%
+  mutate(difference = CrudeRate - national_rate,
+         status = if_else(CrudeRate > national_rate,
+                          "Above national", "Below national"))
+council_area_rate <- hd_councils %>%
+  select(Year, Ca, CrudeRate, national_rate, difference, status)
+```
 
-Think of this as the text of your presentation with some extra detail to cover what there was not time to discuss in the presentation. This might include any assumptions you made when doing your analysis, any limitations of the work you have done or any ideas you have for future work. Feel free to split this section into subsections to make it easier to read. 
+```{r, echo=FALSE}
+#Years side by side
+council_wide <- council_area_rate %>%
+  pivot_wider(names_from = Year,
+              values_from = c(CrudeRate, national_rate, difference, status),
+              names_glue = "{.value}_{Year}") %>%
+  mutate(change_in_rate = CrudeRate_2023 - CrudeRate_2015,
+         status_change = if_else(status_2015 == status_2023,
+                                 "No change",
+                                 paste(status_2015, "→", status_2023)))
+```
 
-The length should be roughly 1,500 words. 
-If you want to use a word count addin, you can install this by copying and pasting the following into RStudio:
+```{r, echo=FALSE}
+council_wide
+```
+We built a scatter plot that compares chd of each council area rate of year 2015-2023. The dashed diagonal line is where a council's rate stayed the same. A dot on the line didn't change. A dot below the line had a lower rate in 2023, so it improved. A dot above the line had a higher rate, so it got worse. From the highest green point clackmannanshire and lowest red point is shetland islands
 
-`devtools::install_github("benmarwick/wordcountaddin", type = "source", dependencies = TRUE)`
+```{r, echo=FALSE}
 
-You will then need to restart RStudio. Once you have done that, select the text you want to count the words of, go to Addins, and select the `Word count` addin.
-This addin counts words using two different algorithms, but the results should be similar and as long as you're in the ballpark of 1,500 words, you're good! 
-The addin will ignore code chunks and only count the words in prose. If you don't want to use the addin you can always copy and paste the text into Microsoft Word to do a Word Count!
+highlight <- council_wide %>%
+  filter(Ca %in% c("S12000027", "S12000005")) %>%
+  mutate(label = case_when(Ca == "S12000027" ~ "Shetland Islands",
+                           Ca == "S12000005" ~ "Clackmannanshire"))
 
-You can also load your data here and present any analysis results / plots.
-Make sure to hide your code with  `echo = FALSE` unless the point you are trying to make is about the code itself, in which case you should show your code.
+ggplot(council_wide, aes(CrudeRate_2015, CrudeRate_2023, colour = status_change)) +
+  geom_point(size = 3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point(data = highlight,
+             aes(CrudeRate_2015, CrudeRate_2023),
+             inherit.aes = FALSE,
+             shape = 21, size = 6, colour = "black", fill = NA, stroke = 1.2) +
+  geom_text(data = highlight,
+            aes(CrudeRate_2015, CrudeRate_2023, label = label),
+            inherit.aes = FALSE,
+            nudge_y = 6, size = 3.5) +
+  coord_equal() +
+  labs(title = "CHD crude death rate by council area, 2015 vs 2023",
+       subtitle = "Points below the dashed line had a lower rate in 2023",
+       x = "Crude rate per 100,000, 2015", y = "Crude rate per 100,000, 2023",
+       colour = NULL) +
+  theme_minimal()
+```
+
+From this we can see that **S12000005 (Clackmannanshire)** has had the biggest positive change in crude rate over the years with a difference of 31.82194 between  2015 and 2023 moving from below national rate to above national rate. 
+Possible reasons for this: 
+1. Older population: Its residents are older on average than Scotland's (median age about 45 vs 42). Crude rates don't adjust for age, so an older population pushes the rate up even if the underlying risk hasn't changed.
+2. Small population: With about 51,900 people, it's the smallest mainland council area, so a few extra deaths can cause a big swing in the rate from year to year
+
+In addition we can also see that **S12000027 (Shetland islands)**  has had the biggest negative change in crude rate over the years with a difference of -79.64875. 
+Shetland's crude rate of coronary heart disease mortality fell by 79.65 between 2015 and 2023, the largest decrease among council areas. 
+1. This may partly reflect health factors, including the national decline in heart disease deaths driven by improved prevention and treatment, such as wider use of statins and blood pressure medication, better emergency cardiac care, and falling smoking rates.
+
+
+## Conclusion
+
+Over this project, we utilized many data science techniques to investigate trends in coronary heart disease mortality rates across Scotland. By comparing predictive models, we gained more insights into the relationships between mortality rates, year, sex and specific council areas, while we in addition further explored the differences in mortality rate between council areas. 
+
+We hope that our investigation can help council areas better understand their people’s heart health, and make improvements to their people’s lives. Furthermore, this project highlights the importance of recognizing the real risks of poor heart health and taking appropriate steps towards healthier Scotland. 
+
 
 
 
@@ -125,6 +436,8 @@ Make sure to hide your code with  `echo = FALSE` unless the point you are trying
 List any references here. You should, at a minimum, list your data source.
 
 1. Scottish Health and Social Care Open Data (2026). Scottish heart disease statistics - heart disease mortality by council area. [online] Scottish Health and Social Care Open Data. Available at: https://www.opendata.nhs.scot/dataset/scottish-heart-disease-statistics/resource/fc7b42f1-4de6-48dd-b640-613fb0aa427d [Accessed 22 Nov. 2026].
+
+2. British Heart Foundation (2025). Facts and figures. [online] Bhf.org.uk. Available at: https://www.bhf.org.uk/what-we-do/news-from-the-bhf/contact-the-press-office/facts-and-figures [Accessed 2 Dec. 2026].
 
 
 
